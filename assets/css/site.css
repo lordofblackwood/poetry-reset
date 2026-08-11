@@ -2161,18 +2161,6 @@ html[data-theme="light"] .poetry-reset {
     font-size: 3.45rem;
   }
 
-  .poetry-reset__stats {
-    grid-template-columns: 1fr;
-  }
-
-  .poetry-reset__stat {
-    border-bottom: 1px solid var(--rule-dark);
-  }
-
-  .poetry-reset__stat:last-child {
-    border-bottom: 0;
-  }
-
   .poetry-reset__prompt-notes,
   .poetry-reset__prompt-controls,
   .poetry-reset__timer-controls {
