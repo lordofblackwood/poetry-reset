@@ -1,3 +1,5 @@
+import { normalizeVerse } from './verse.js';
+
 export const DB_NAME = "poetry-reset-notebook";
 export const LEGACY_KEYS = ["mica-poetry-reset-v4", "poetry_reset_v3_state", "poetryResetState"];
 export const uid = () => crypto.randomUUID();
@@ -142,7 +144,7 @@ export function parseBackup(raw) {
   const entries = raw.entries.map(item => {
     const prompt = normalizePrompt(item?.prompt);
     if (!item || typeof item.text !== "string" || !prompt) throw new Error("The backup contains an invalid entry. Nothing was imported.");
-    return { id: uid(), revision: 0, text: item.text, prompt,
+    return { id: uid(), revision: 0, text: item.text, prompt, verseStructure: normalizeVerse(item.verseStructure),
       status: item.status === "complete" ? "complete" : "draft",
       date: validDate(item.date) ? item.date : Date.now(), updatedAt: validDate(item.updatedAt) ? item.updatedAt : Date.now() };
   });
@@ -150,6 +152,7 @@ export function parseBackup(raw) {
   const preferences = {};
   if (['light', 'dark', 'system'].includes(raw.preferences?.theme)) preferences.theme = raw.preferences.theme;
   if ([0, 1, 2, 3].includes(raw.preferences?.minutes)) preferences.minutes = raw.preferences.minutes;
+  if (typeof raw.preferences?.verseGuidance === 'boolean') preferences.verseGuidance = raw.preferences.verseGuidance;
   for (const key of ['seen', 'recent']) if (Array.isArray(raw.preferences?.[key])) preferences[key] = raw.preferences[key].filter(x => typeof x === 'string');
   return { entries, prompts, preferences, legacy: Array.isArray(raw.legacy) ? raw.legacy : [], favorites: Array.isArray(raw.favorites) ? raw.favorites.filter(x => typeof x === "string") : [] };
 }

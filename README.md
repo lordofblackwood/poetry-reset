@@ -8,6 +8,8 @@ Open the app and start with one prompt. **Another prompt** gives you a fresh beg
 
 The library includes six collections of 24 prompts: wonder, play, scene, voice, choice, and gentler starts. It offers unseen prompts before repeats, varies categories, and uses saved prompts as a modest preference signal. The invitations favor concrete situations, surprise, and open choices. They do not assume that writing more about something painful means that subject helped.
 
+**Verse guide** offers twelve curated forms and flexible patterns, from couplets and list poems to prose poems and loose haiku- and tanka-inspired structures. Tap to read an explanation and a short practice outline, choose a form, or ask for another suggestion. Recommendations consider the prompt’s collection and craft focus; gentler prompts favor flexible forms. Guides stay with their pieces through reopening and backups. Automatic suggestions for new prompts are optional and off by default. **No structure** turns guidance off without altering any writing. All explanations work offline; optional source links lead to the Academy of American Poets glossary.
+
 **Prompts** also holds bookmarks and locally generated invitations. **Settings** holds appearance, an optional timer, installation, and backups. There is no required daily progression or countdown.
 
 ## Offline use and privacy

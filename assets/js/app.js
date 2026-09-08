@@ -2,16 +2,18 @@ import { PROMPTS, PROMPT_BY_ID, CATEGORIES, choosePrompt } from './prompts.js';
 import { openNotebook, readAll, getSetting, setSetting, saveEntry, migrateLegacy, uid, wordCount, parseBackup, importEntries } from './storage.js';
 import { LocalGenerator, MODEL_INFO, generationMessages, cleanGenerated } from './generation.js';
 import { composePrompt } from './composer.js';
+import { VERSE_STRUCTURES, VERSE_BY_ID, normalizeVerse, suggestVerse } from './verse.js';
 
 const $ = id => document.getElementById(id);
 const writing = $('writing');
 $('main').inert = true;
 document.querySelector('.bottom-nav').inert = true;
 $('settings-open').disabled = true;
-const defaults = { theme: 'light', minutes: 0, category: 'all', seen: [], recent: [], favorites: [], generated: [], model: 'balanced' };
+const defaults = { theme: 'light', minutes: 0, category: 'all', seen: [], recent: [], favorites: [], generated: [], model: 'balanced', verseGuidance: false, lastVerse: null };
 let prefs = { ...defaults }, db, active, collection = 'all', libraryLimit = 12, dirty = false;
 let saveQueue = Promise.resolve(), transitioning = false, toastTimeout, installEvent, registration;
 let timerEnd = 0, timerInterval, lastGenerated, batchRunning = false, generationStage = '', generationRun = 0;
+let versePreview, verseTried = [];
 const generator = new LocalGenerator(renderGeneration);
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
@@ -44,7 +46,9 @@ async function persistPrefs() {
   catch { storageWarning('Browser storage is full or unavailable. Back up your writing in Settings.'); }
 }
 function newEntry(prompt) {
-  return { id: uid(), prompt, text: '', status: 'draft', revision: 0, date: Date.now(), updatedAt: Date.now() };
+  const verseStructure = prefs.verseGuidance ? suggestVerse(prompt, [prefs.lastVerse]).id : null;
+  if (verseStructure) prefs.lastVerse = verseStructure;
+  return { id: uid(), prompt, verseStructure, text: '', status: 'draft', revision: 0, date: Date.now(), updatedAt: Date.now() };
 }
 function allPrompts() { return [...PROMPTS, ...prefs.generated]; }
 function findPrompt(id) { return PROMPT_BY_ID.get(id) || prefs.generated.find(p => p.id === id); }
@@ -61,6 +65,41 @@ function renderEditor() {
   $('favorite-current').setAttribute('aria-pressed', String(prefs.favorites.includes(active.prompt.id)));
   $('favorite-current').setAttribute('aria-label', prefs.favorites.includes(active.prompt.id) ? 'Unsave prompt' : 'Save prompt');
   $('finish').disabled = !active.text.trim();
+  renderVerseGuide();
+}
+function renderVerseGuide() {
+  const form = VERSE_BY_ID.get(active.verseStructure);
+  $('verse-open').textContent = form ? `Verse · ${form.name}` : 'Verse guide';
+  $('verse-open').setAttribute('aria-label', form ? `Explain or change verse structure: ${form.name}` : 'Choose an optional verse structure');
+  $('verse-cue').textContent = form?.shape || '';
+  $('verse-cue').hidden = !form;
+}
+function renderVersePreview() {
+  const form = VERSE_BY_ID.get(versePreview);
+  $('verse-choice').value = form.id;
+  $('verse-shape').textContent = form.shape;
+  $('verse-explanation').textContent = form.explanation;
+  $('verse-fit').textContent = form.why;
+  $('verse-outline').replaceChildren(...form.outline.map(line => node('li', line)));
+  $('verse-tip').textContent = form.tip;
+  $('verse-source').href = `https://poets.org/glossary${form.source ? '/' + form.source : ''}`;
+  $('verse-apply').textContent = active.verseStructure === form.id ? 'Keep this structure' : 'Use this structure';
+}
+function openVerseGuide() {
+  versePreview = normalizeVerse(active.verseStructure) || suggestVerse(active.prompt, [prefs.lastVerse]).id;
+  verseTried = [versePreview];
+  $('verse-auto').checked = prefs.verseGuidance;
+  renderVersePreview(); openDialog('verse-dialog');
+}
+async function applyVerse(id) {
+  await transition(async () => {
+    active.verseStructure = normalizeVerse(id); dirty = true;
+    await queueSave();
+    prefs.verseGuidance = Boolean(id && $('verse-auto').checked);
+    if (id) prefs.lastVerse = id;
+    await persistPrefs(); renderVerseGuide(); $('verse-dialog').close();
+    toast(id ? `${VERSE_BY_ID.get(id).name} guide saved with this piece.` : 'Verse guidance off. Your words are still yours.');
+  });
 }
 function queueSave() {
   if (!active || !dirty) return saveQueue;
@@ -235,7 +274,7 @@ async function exportWritings() {
   try {
     const entries = (await entriesNow()).sort((a, b) => a.date - b.date);
     if (!entries.length) return toast('Your notebook is empty so far.');
-    download('poetry-reset-writings.txt', entries.map(e => `${dateLabel(e.date)} · ${e.status}\n${e.prompt.text}\n\n${e.text}`).join('\n\n———\n\n'), 'text/plain');
+    download('poetry-reset-writings.txt', entries.map(e => `${dateLabel(e.date)} · ${e.status}\n${e.prompt.text}${VERSE_BY_ID.has(e.verseStructure) ? '\nVerse structure: ' + VERSE_BY_ID.get(e.verseStructure).name : ''}\n\n${e.text}`).join('\n\n———\n\n'), 'text/plain');
   } catch (error) { showError(error); }
 }
 async function restoreFile(file) {
@@ -253,6 +292,7 @@ async function restoreFile(file) {
     prefs.recent = [...(restoredPrefs.recent || []), ...prefs.recent].slice(-30);
     if (restoredPrefs.theme) prefs.theme = restoredPrefs.theme;
     if (restoredPrefs.minutes !== undefined) prefs.minutes = restoredPrefs.minutes;
+    if (restoredPrefs.verseGuidance !== undefined) prefs.verseGuidance = restoredPrefs.verseGuidance;
     if (parsed.legacy?.length) {
       const sources = (await getSetting(db, 'legacy-sources')) || [];
       const existing = new Set(sources.map(source => JSON.stringify(source)));
@@ -402,6 +442,16 @@ $('persist-storage').addEventListener('click', async () => {
 $('another').addEventListener('click', () => another());
 $('gentle').addEventListener('click', () => another('gentle'));
 $('favorite-current').addEventListener('click', () => toggleFavorite(active.prompt));
+$('verse-open').addEventListener('click', openVerseGuide);
+$('verse-choice').addEventListener('change', event => {
+  versePreview = event.target.value; verseTried.push(versePreview); renderVersePreview();
+});
+$('verse-another').addEventListener('click', () => {
+  versePreview = suggestVerse(active.prompt, verseTried).id;
+  verseTried.push(versePreview); renderVersePreview();
+});
+$('verse-apply').addEventListener('click', () => applyVerse(versePreview));
+$('verse-off').addEventListener('click', () => applyVerse(null));
 writing.addEventListener('input', () => {
   active.text = writing.value; dirty = true;
   $('word-count').textContent = `${wordCount(active.text)} words`;
@@ -470,6 +520,8 @@ async function init() {
       if (!(prefs.category in CATEGORIES)) prefs.category = 'all';
       if (!['light', 'dark', 'system'].includes(prefs.theme)) prefs.theme = 'light';
       if (!(prefs.model in MODEL_INFO)) prefs.model = 'balanced';
+      prefs.verseGuidance = prefs.verseGuidance === true;
+      prefs.lastVerse = normalizeVerse(prefs.lastVerse);
     }
     const entries = await readAll(db), activeId = await getSetting(db, 'active-entry');
     active = entries.find(e => e.id === activeId) || newEntry(PROMPTS[0]);
@@ -480,6 +532,9 @@ async function init() {
   }
   applyTheme(); $('theme').value = prefs.theme; $('timer-minutes').value = String(prefs.minutes);
   $('category').value = prefs.category; $('model-choice').value = prefs.model;
+  for (const form of VERSE_STRUCTURES) {
+    const option = node('option', form.name); option.value = form.id; $('verse-choice').append(option);
+  }
   setTimerPreference(); updateModelDescription(); markSeen(active.prompt); renderEditor();
   writing.disabled = false; $('main').inert = false; document.querySelector('.bottom-nav').inert = false;
   $('settings-open').disabled = false; await renderPage(); setupPWA();

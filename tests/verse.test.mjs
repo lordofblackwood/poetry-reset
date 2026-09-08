@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { VERSE_STRUCTURES, suggestVerse } from '../assets/js/verse.js';
+import { IDBFactory } from 'fake-indexeddb';
+import { openNotebook, saveEntry, readAll, parseBackup } from '../assets/js/storage.js';
+
+test('suggestions rotate without repeating the current guide, and gentle prompts keep light constraints',()=>{
+  for(const category of ['wonder','scene','voice','agency','play','gentle']) {
+    const tried=[];
+    for(let i=0;i<30;i++) {
+      const form=suggestVerse({category,skill:'Imagery'},tried,()=>.42);
+      assert.ok(form);
+      assert.notEqual(form.id,tried.at(-1));
+      if(category==='gentle')assert.equal(form.gentle,true);
+      tried.push(form.id);
+    }
+  }
+  const tried=[];
+  for(let i=0;i<VERSE_STRUCTURES.length;i++){
+    const form=suggestVerse({},tried,()=>.4);
+    assert.ok(!tried.includes(form.id));tried.push(form.id);
+  }
+});
+
+test('guide changes survive reopening and backup restore without changing any writing',async()=>{
+  globalThis.indexedDB=new IDBFactory();
+  let db=await openNotebook();
+  const text='The clock opens its hands.\nThe room has time again.';
+  let entry=await saveEntry(db,{id:'verse-piece',revision:0,text,prompt:{id:'test',text:'Describe a clock.'},verseStructure:'couplets',status:'draft',date:1234});
+  entry=await saveEntry(db,{...entry,verseStructure:'list'});
+  db.close();db=await openNotebook();
+  const reopened=(await readAll(db))[0];
+  assert.equal(reopened.text,text);assert.equal(reopened.verseStructure,'list');
+  const restored=parseBackup({format:'poetry-reset-notebook',version:1,entries:[reopened],preferences:{verseGuidance:true}});
+  assert.equal(restored.entries[0].verseStructure,'list');
+  assert.equal(restored.entries[0].text,text);assert.equal(restored.preferences.verseGuidance,true);
+  const off=await saveEntry(db,{...reopened,verseStructure:null});
+  assert.equal(off.text,text);assert.equal(off.verseStructure,null);
+  const unknown=parseBackup({format:'poetry-reset-notebook',version:1,entries:[{...off,verseStructure:'untrusted-form'}],preferences:{verseGuidance:'true'}});
+  assert.equal(unknown.entries[0].verseStructure,null);
+  assert.equal(unknown.preferences.verseGuidance,undefined);
+  db.close();
+});

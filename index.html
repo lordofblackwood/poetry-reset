@@ -33,7 +33,8 @@
     <section id="write-page" class="write-page" aria-label="Write">
       <h1 id="current-prompt" class="prompt">The town’s clockmaker is retiring. For his last job, he is asked to build a clock that measures something other than time. What does he make?</h1>
       <div class="prompt-actions"><button id="another" class="text-button"><svg><use href="#i-refresh"/></svg>Another prompt</button><button id="favorite-current" class="icon-button" aria-label="Save prompt" aria-pressed="false"><svg><use href="#i-bookmark"/></svg></button></div>
-      <div class="gentle-row"><button id="gentle" class="text-button quiet">Need a gentler start?</button><button id="timer-toggle" class="text-button quiet" hidden>Start 2 min</button></div>
+      <div class="gentle-row"><button id="gentle" class="text-button quiet">Need a gentler start?</button><button id="verse-open" class="text-button quiet" aria-label="Choose an optional verse structure" aria-haspopup="dialog" aria-controls="verse-dialog">Verse guide</button><button id="timer-toggle" class="text-button quiet" hidden>Start 2 min</button></div>
+      <p id="verse-cue" class="small muted verse-cue" hidden></p>
       <div id="timer-row" class="notice" hidden><span id="timer-readout" role="timer">02:00</span><button id="timer-stop" class="text-button">Stop timer</button></div>
       <label class="sr-only" for="writing">Your writing</label>
       <textarea id="writing" placeholder="A few words are enough." spellcheck="true" aria-describedby="save-status" disabled></textarea>
@@ -56,6 +57,17 @@
   </main>
   <nav class="bottom-nav" aria-label="Main navigation"><a href="#write" aria-current="page"><svg><use href="#i-write"/></svg><span>Write</span></a><a href="#notebook"><svg><use href="#i-book"/></svg><span>Notebook</span></a><a href="#prompts"><svg><use href="#i-spark"/></svg><span>Prompts</span></a></nav>
   <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="verse-dialog" aria-labelledby="verse-heading"><div class="dialog-heading"><h2 id="verse-heading">Verse guide</h2><button class="icon-button close-dialog" aria-label="Close verse guide"><svg><use href="#i-close"/></svg></button></div>
+    <p class="small muted">A starting shape, never a test. Yours to bend.</p>
+    <label for="verse-choice">Choose a structure</label>
+    <div class="verse-picker"><select id="verse-choice"></select><button id="verse-another" class="text-button">Suggest another</button></div>
+    <div id="verse-description" aria-live="polite" aria-atomic="true"><p id="verse-shape" class="small muted"></p><p id="verse-explanation"></p><p id="verse-fit" class="small muted"></p></div>
+    <div class="verse-outline"><h3>A gentle way to try it</h3><ol id="verse-outline"></ol><p id="verse-tip" class="small muted"></p></div>
+    <label class="checkbox-row"><input id="verse-auto" type="checkbox">Suggest a structure with new prompts</label>
+    <p class="small muted verse-note">Your guide is saved with this piece. Changing it never changes your text.</p>
+    <a id="verse-source" class="text-button small" href="https://poets.org/glossary" target="_blank" rel="noopener noreferrer">About this form · read online</a>
+    <div class="button-row verse-actions"><button id="verse-apply" class="primary">Use this structure</button><button id="verse-off" class="secondary">No structure</button></div>
+  </dialog>
   <dialog id="settings-dialog"><div class="dialog-heading"><h2>Make yourself at home</h2><button class="icon-button close-dialog" aria-label="Close settings"><svg><use href="#i-close"/></svg></button></div>
     <div class="setting-row"><label for="theme">Appearance</label><select id="theme"><option value="light">Paper</option><option value="dark">Night</option><option value="system">Match device</option></select></div>
     <div class="setting-row"><label for="timer-minutes">Writing timer</label><select id="timer-minutes"><option value="0">No timer</option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option></select></div>
