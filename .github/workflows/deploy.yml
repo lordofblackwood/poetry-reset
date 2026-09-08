@@ -34,10 +34,19 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
+      - name: Verify and package the offline app
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run prepare:offline
+          mkdir dist
+          cp index.html manifest.webmanifest sw.js .nojekyll dist/
+          cp -R assets dist/assets
+
       - name: Upload static site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: .
+          path: dist
           include-hidden-files: true
 
       - name: Deploy to GitHub Pages

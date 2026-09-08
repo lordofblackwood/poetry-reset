@@ -1,0 +1,13 @@
+{
+  "name": "poetry-reset",
+  "version": "5.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "prepare:offline": "node scripts/fingerprint-sw.mjs"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "6.2.5"
+  }
+}

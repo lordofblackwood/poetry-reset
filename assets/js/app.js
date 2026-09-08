@@ -1,0 +1,487 @@
+import { PROMPTS, PROMPT_BY_ID, CATEGORIES, choosePrompt } from './prompts.js';
+import { openNotebook, readAll, getSetting, setSetting, saveEntry, migrateLegacy, uid, wordCount, parseBackup, importEntries } from './storage.js';
+import { LocalGenerator, MODEL_INFO, generationMessages, cleanGenerated } from './generation.js';
+import { composePrompt } from './composer.js';
+
+const $ = id => document.getElementById(id);
+const writing = $('writing');
+$('main').inert = true;
+document.querySelector('.bottom-nav').inert = true;
+$('settings-open').disabled = true;
+const defaults = { theme: 'light', minutes: 0, category: 'all', seen: [], recent: [], favorites: [], generated: [], model: 'balanced' };
+let prefs = { ...defaults }, db, active, collection = 'all', libraryLimit = 12, dirty = false;
+let saveQueue = Promise.resolve(), transitioning = false, toastTimeout, installEvent, registration;
+let timerEnd = 0, timerInterval, lastGenerated, batchRunning = false, generationStage = '', generationRun = 0;
+const generator = new LocalGenerator(renderGeneration);
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+
+function node(tag, text, className) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `#i-${name}`); svg.append(use); return svg;
+}
+function toast(message) {
+  clearTimeout(toastTimeout); $('toast').textContent = message; $('toast').hidden = false;
+  toastTimeout = setTimeout(() => { $('toast').hidden = true; }, 4500);
+}
+function storageWarning(message) {
+  $('storage-warning').textContent = message;
+  $('storage-warning').hidden = !message;
+}
+function showError(error) {
+  toast(error?.message || 'That did not finish. Your current writing is still here.');
+}
+async function persistPrefs() {
+  if (!db) return;
+  try { await setSetting(db, 'preferences', prefs); }
+  catch { storageWarning('Browser storage is full or unavailable. Back up your writing in Settings.'); }
+}
+function newEntry(prompt) {
+  return { id: uid(), prompt, text: '', status: 'draft', revision: 0, date: Date.now(), updatedAt: Date.now() };
+}
+function allPrompts() { return [...PROMPTS, ...prefs.generated]; }
+function findPrompt(id) { return PROMPT_BY_ID.get(id) || prefs.generated.find(p => p.id === id); }
+function markSeen(prompt) {
+  if (!prefs.seen.includes(prompt.id)) prefs.seen.push(prompt.id);
+  prefs.recent = [...prefs.recent, prompt.id].slice(-30);
+  persistPrefs();
+}
+function renderEditor() {
+  $('current-prompt').textContent = active.prompt.text;
+  writing.value = active.text;
+  $('word-count').textContent = `${wordCount(active.text)} words`;
+  $('save-status').textContent = active.revision ? 'Saved on this device' : 'Your words stay on this device';
+  $('favorite-current').setAttribute('aria-pressed', String(prefs.favorites.includes(active.prompt.id)));
+  $('favorite-current').setAttribute('aria-label', prefs.favorites.includes(active.prompt.id) ? 'Unsave prompt' : 'Save prompt');
+  $('finish').disabled = !active.text.trim();
+}
+function queueSave() {
+  if (!active || !dirty) return saveQueue;
+  saveQueue = saveQueue.catch(() => {}).then(async () => {
+    if (!dirty) return;
+    if (!db) throw new Error('Your browser could not open storage. Copy or export your writing before leaving.');
+    const id = active.id;
+    const text = writing.value;
+    const snapshot = { ...active, text };
+    const saved = await saveEntry(db, snapshot);
+    if (active.id !== id) return;
+    const latestText = writing.value;
+    active = { ...saved, text: latestText };
+    dirty = latestText !== text;
+    if (saved.id !== id) {
+      toast('Another tab edited this piece. Both versions were kept.');
+    }
+    $('save-status').textContent = dirty ? 'Saving…' : 'Saved on this device';
+    storageWarning('');
+  });
+  saveQueue.catch(() => {
+    $('save-status').textContent = 'Not saved — keep this page open';
+    storageWarning('Could not save. Your writing is still on this page. Use Settings → Back up everything before leaving.');
+  });
+  return saveQueue;
+}
+async function flush() { await queueSave(); if (dirty) await queueSave(); }
+async function transition(action) {
+  if (transitioning) return;
+  transitioning = true; writing.readOnly = true;
+  try { await flush(); await action(); }
+  catch (error) { showError(error); }
+  finally { transitioning = false; writing.readOnly = false; }
+}
+async function switchPrompt(prompt) {
+  await transition(async () => {
+    const kept = active?.text.trim();
+    stopTimer(); active = newEntry(prompt); dirty = true;
+    renderEditor(); markSeen(prompt); await queueSave();
+    if (db) await setSetting(db, 'active-entry', active.id);
+    closeDialogs(); location.hash = 'write'; renderPage(); window.scrollTo(0, 0);
+    if (kept) toast('Your previous writing is in Notebook.');
+  });
+}
+function another(category = prefs.category) { return switchPrompt(choosePrompt({ ...prefs, category })); }
+function toggleFavorite(prompt) {
+  const index = prefs.favorites.indexOf(prompt.id);
+  if (index < 0) {
+    prefs.favorites.push(prompt.id);
+    if (!PROMPT_BY_ID.has(prompt.id) && !prefs.generated.some(p => p.id === prompt.id)) prefs.generated.push(prompt);
+  } else prefs.favorites.splice(index, 1);
+  persistPrefs(); renderFavorites();
+  toast(index < 0 ? 'Prompt saved. Find it in Prompts → Saved.' : 'Prompt removed from Saved.');
+}
+function renderFavorites() {
+  const liked = prefs.favorites.includes(active.prompt.id);
+  $('favorite-current').setAttribute('aria-pressed', String(liked));
+  $('favorite-current').setAttribute('aria-label', liked ? 'Unsave prompt' : 'Save prompt');
+  if (!$('prompts-page').hidden) renderLibrary();
+}
+function route() { return ['write', 'notebook', 'prompts'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'write'; }
+async function renderPage() {
+  const page = route();
+  for (const name of ['write', 'notebook', 'prompts']) $(name + '-page').hidden = page !== name;
+  document.querySelectorAll('.bottom-nav a').forEach(a => {
+    if (a.hash === '#' + page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  if (page === 'notebook') await renderNotebook();
+  if (page === 'prompts') renderLibrary();
+}
+function dateLabel(value) { return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(value); }
+async function entriesNow() {
+  const entries = db ? await readAll(db) : [];
+  if (active?.text.trim()) {
+    const index = entries.findIndex(e => e.id === active.id);
+    if (index >= 0) entries[index] = { ...active, text: writing.value }; else entries.push({ ...active, text: writing.value });
+  }
+  return entries.filter(e => e.text.trim());
+}
+async function renderNotebook() {
+  try {
+    const all = await entriesNow();
+    const filter = $('notebook-filter').value, query = $('notebook-search').value.toLowerCase();
+    const entries = all.filter(e => (filter === 'all' || e.status === filter) && `${e.text} ${e.prompt.text}`.toLowerCase().includes(query)).sort((a, b) => b.updatedAt - a.updatedAt);
+    $('notebook-count').textContent = `${all.length} ${all.length === 1 ? 'piece' : 'pieces'} · ${all.reduce((sum, e) => sum + wordCount(e.text), 0).toLocaleString()} words`;
+    const list = $('entries'); list.replaceChildren();
+    if (!entries.length) list.append(node('p', query ? 'No writing matches those words.' : 'Your notebook starts with a few words. Drafts and finished pieces will be here when you return.', 'empty'));
+    for (const entry of entries) {
+      const row = node('article', undefined, 'entry-row');
+      const button = node('button', undefined, 'entry-open');
+      const meta = node('span', undefined, 'entry-meta');
+      meta.append(node('span', dateLabel(entry.date)), node('span', entry.status === 'complete' ? 'Finished' : 'Draft'));
+      button.append(meta, node('p', entry.text.length > 220 ? entry.text.slice(0, 220) + '…' : entry.text), node('span', entry.prompt.text.slice(0, 120), 'entry-prompt'));
+      button.addEventListener('click', () => transition(async () => {
+        active = entry; dirty = false; renderEditor(); stopTimer();
+        if (db) await setSetting(db, 'active-entry', active.id);
+        location.hash = 'write'; await renderPage(); window.scrollTo(0, 0);
+      }));
+      row.append(button); list.append(row);
+    }
+  } catch (error) { showError(error); }
+}
+function renderLibrary() {
+  let prompts = allPrompts().filter(p => prefs.category === 'all' || p.category === prefs.category);
+  if (collection === 'favorites') prompts = prompts.filter(p => prefs.favorites.includes(p.id));
+  if (collection === 'generated') prompts = prompts.filter(p => p.source === 'generated');
+  $('library-count').textContent = `${prompts.length} ${prompts.length === 1 ? 'prompt' : 'prompts'}${collection === 'all' ? ' · included on your device' : ''}`;
+  const list = $('prompt-list'); list.replaceChildren();
+  if (!prompts.length) list.append(node('p', collection === 'favorites' ? 'Save a prompt with the bookmark button and find it here.' : collection === 'generated' ? 'Prompts you make locally will be kept here for offline use.' : 'No prompts in this collection yet.', 'empty'));
+  for (const prompt of prompts.slice(0, libraryLimit)) {
+    const row = node('article', undefined, 'prompt-row'); row.append(node('p', prompt.text));
+    const footer = node('div', undefined, 'prompt-row-footer');
+    footer.append(node('span', prompt.skill || 'A new invitation', 'small muted'));
+    const use = node('button', 'Write', 'text-button'); use.addEventListener('click', () => switchPrompt(prompt));
+    const save = node('button', undefined, 'icon-button');
+    const liked = prefs.favorites.includes(prompt.id);
+    save.setAttribute('aria-label', liked ? 'Unsave this prompt' : 'Save this prompt'); save.setAttribute('aria-pressed', String(liked));
+    save.append(icon('bookmark')); save.addEventListener('click', () => toggleFavorite(prompt));
+    footer.append(use, save); row.append(footer); list.append(row);
+  }
+  $('more-prompts').hidden = libraryLimit >= prompts.length;
+}
+function applyTheme() {
+  const theme = prefs.theme === 'system' ? (systemTheme.matches ? 'dark' : 'light') : prefs.theme;
+  document.documentElement.dataset.theme = theme;
+  $('theme-color').content = theme === 'dark' ? '#171d1b' : '#f7f5ef';
+}
+function openDialog(id) { const dialog = $(id); if (!dialog.open) dialog.showModal(); }
+function closeDialogs() { document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close()); }
+function setTimerPreference() {
+  $('timer-toggle').hidden = !prefs.minutes;
+  $('timer-toggle').textContent = `Start ${prefs.minutes} min`;
+}
+function stopTimer() { timerEnd = 0; clearInterval(timerInterval); $('timer-row').hidden = true; setTimerPreference(); }
+function startTimer() {
+  if (!prefs.minutes) return;
+  timerEnd = Date.now() + prefs.minutes * 60000;
+  $('timer-row').hidden = false; $('timer-toggle').hidden = true;
+  const tick = () => {
+    const remaining = Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000));
+    $('timer-readout').textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+    if (!remaining) { stopTimer(); toast('Time is yours again. Keep writing, or finish here.'); }
+  };
+  tick(); timerInterval = setInterval(tick, 250);
+}
+async function finishWriting() {
+  if (!writing.value.trim()) { writing.focus(); return; }
+  await transition(async () => {
+    active.status = 'complete'; dirty = true; await queueSave(); stopTimer();
+    $('craft-focus').textContent = active.prompt.skill ? `A little further · ${active.prompt.skill}` : 'A little further';
+    $('followup-text').textContent = active.prompt.followup || 'Choose one line worth keeping. Try giving it a different ending.';
+    openDialog('finish-dialog');
+  });
+}
+function download(name, value, type) {
+  const url = URL.createObjectURL(new Blob([value], { type }));
+  const link = node('a'); link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+async function exportBackup() {
+  try {
+    try { await flush(); } catch { /* Export is also the storage-failure recovery path. */ }
+    let entries, legacy = [], partial = false;
+    try { entries = await entriesNow(); }
+    catch { entries = active ? [{ ...active, text: writing.value }] : []; partial = true; }
+    try { legacy = db ? await getSetting(db, 'legacy-sources') : []; } catch { partial = true; }
+    download(`poetry-reset-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ format: 'poetry-reset-notebook', version: 1, exportedAt: new Date().toISOString(), entries, prompts: prefs.generated, favorites: prefs.favorites, preferences: prefs, legacy }, null, 2), 'application/json');
+    toast(partial ? 'Current piece exported. The stored notebook could not be read, so this backup is partial.' : 'Backup downloaded. Keep it somewhere safe.');
+  } catch (error) { showError(error); }
+}
+async function exportWritings() {
+  try {
+    const entries = (await entriesNow()).sort((a, b) => a.date - b.date);
+    if (!entries.length) return toast('Your notebook is empty so far.');
+    download('poetry-reset-writings.txt', entries.map(e => `${dateLabel(e.date)} · ${e.status}\n${e.prompt.text}\n\n${e.text}`).join('\n\n———\n\n'), 'text/plain');
+  } catch (error) { showError(error); }
+}
+async function restoreFile(file) {
+  if (!file) return;
+  try {
+    if (file.size > 20 * 1024 * 1024) throw new Error('Choose a backup smaller than 20 MB.');
+    const parsed = parseBackup(JSON.parse(await file.text()));
+    if (!db) throw new Error('Browser storage must be available before restoring a backup.');
+    await flush();
+    const count = await importEntries(db, parsed.entries);
+    for (const prompt of parsed.prompts) if (!prefs.generated.some(p => p.id === prompt.id || p.text === prompt.text)) prefs.generated.push(prompt);
+    prefs.favorites = [...new Set([...prefs.favorites, ...(parsed.favorites || [])])];
+    const restoredPrefs = parsed.preferences || {};
+    prefs.seen = [...new Set([...prefs.seen, ...(restoredPrefs.seen || [])])];
+    prefs.recent = [...(restoredPrefs.recent || []), ...prefs.recent].slice(-30);
+    if (restoredPrefs.theme) prefs.theme = restoredPrefs.theme;
+    if (restoredPrefs.minutes !== undefined) prefs.minutes = restoredPrefs.minutes;
+    if (parsed.legacy?.length) {
+      const sources = (await getSetting(db, 'legacy-sources')) || [];
+      const existing = new Set(sources.map(source => JSON.stringify(source)));
+      await setSetting(db, 'legacy-sources', [...sources, ...parsed.legacy.filter(source => !existing.has(JSON.stringify(source)))]);
+    }
+    applyTheme(); $('theme').value = prefs.theme; $('timer-minutes').value = String(prefs.minutes); stopTimer();
+    await persistPrefs(); closeDialogs(); location.hash = 'notebook'; await renderPage();
+    toast(`${count} ${count === 1 ? 'piece restored' : 'pieces restored'}. Existing writing was kept.`);
+  } catch (error) { showError(error instanceof SyntaxError ? new Error('This file is not a valid JSON backup. Nothing was imported.') : error); }
+  finally { $('import-file').value = ''; }
+}
+function updateModelDescription() { $('model-description').textContent = MODEL_INFO[$('model-choice').value].description; }
+async function makeInstant() {
+  const prompt = composePrompt({ category: prefs.category, existing: allPrompts() });
+  if (!prompt) { $('instant-message').textContent = 'You have explored every combination in this collection. Try another mood, or revisit Made for you.'; return; }
+  lastGenerated = prompt; prefs.generated.push(prompt);
+  $('result-text').textContent = prompt.text; $('generation-result').hidden = false;
+  $('instant-message').textContent = 'Ready offline. Kept in Prompts → Made for you.';
+  await persistPrefs(); renderLibrary();
+}
+function renderGeneration(state) {
+  const busy = state.busy || batchRunning;
+  $('instant-generate').disabled = busy;
+  $('load-model').disabled = busy;
+  $('model-choice').disabled = busy || state.ready;
+  $('generate').disabled = !state.ready || busy;
+  $('generate-batch').disabled = !state.ready || busy;
+  $('cancel-generation').hidden = !busy;
+  $('load-model').hidden = state.ready;
+  if (state.stage === 'tick') {
+    $('generation-time').textContent = `${state.elapsed}s`;
+    if (generationStage === 'generating' && state.elapsed >= 20) $('generation-detail').textContent = 'Still working locally. You can cancel at any time.';
+    return;
+  }
+  if (state.stage === 'loading' || state.stage === 'generating') {
+    generationStage = state.stage;
+    $('generation-progress').hidden = false;
+    $('generation-status').textContent = state.stage === 'loading' ? 'Preparing local model' : 'Making your prompt';
+    const progress = $('model-progress');
+    if (state.stage === 'loading' && Number.isFinite(state.progress)) { progress.value = state.progress; progress.hidden = false; }
+    else { progress.removeAttribute('value'); progress.hidden = state.stage === 'generating'; }
+    if (state.detail) $('generation-detail').textContent = state.detail;
+    if (state.text !== undefined) $('generation-preview').textContent = state.text;
+    if (state.elapsed === 0) { $('generation-time').textContent = '0s'; $('generation-message').textContent = ''; $('generation-result').hidden = true; $('generation-detail').textContent = state.stage === 'loading' ? 'First preparation needs an internet connection. Downloads are reused on later visits.' : 'Starting a short invitation…'; }
+  }
+  if (state.stage === 'ready') {
+    $('generation-progress').hidden = true;
+    $('generation-message').textContent = 'Ready on this device. Make one prompt, or a few for later.';
+  }
+  if (state.stage === 'done') {
+    $('generation-progress').hidden = true;
+    $('generation-message').textContent = `Made locally in ${state.seconds}s.`;
+  }
+  if (state.stage === 'error' || state.stage === 'stopped') {
+    $('generation-progress').hidden = true;
+    $('generation-message').textContent = state.message || 'Model stopped. Saved prompts are still available.';
+    generationStage = '';
+  }
+}
+async function loadModel() {
+  $('generation-result').hidden = true;
+  try {
+    prefs.model = $('model-choice').value; await persistPrefs();
+    await generator.load(prefs.model);
+  } catch (error) { if (error.name !== 'AbortError') $('generation-message').textContent = error.message; }
+}
+async function generate(count = 1) {
+  if (!generator.ready || generator.busy || batchRunning) return;
+  batchRunning = count > 1;
+  const run = ++generationRun;
+  let made = 0;
+  try {
+    for (let i = 0; i < count; i++) {
+      if (run !== generationRun) throw new DOMException('Generation cancelled', 'AbortError');
+      const recent = prefs.recent.map(findPrompt).filter(Boolean).concat(prefs.generated.slice(-10));
+      const response = await generator.generate(generationMessages({ category: prefs.category,
+        direction: $('generation-direction').value, draft: $('use-draft').checked ? writing.value : '',
+        recent, favorites: prefs.favorites }));
+      const text = cleanGenerated(response.text, [...PROMPTS, ...prefs.generated]);
+      if (!text) {
+        $('generation-message').textContent = 'That result was incomplete or too similar to an existing prompt. Try again or choose a library prompt.';
+        break;
+      }
+      lastGenerated = { id: `generated-${uid()}`, text, source: 'generated', category: prefs.category,
+        skill: '', followup: '', seconds: response.seconds };
+      prefs.generated.push(lastGenerated); await persistPrefs(); made++;
+      $('result-text').textContent = text; $('generation-result').hidden = false;
+      $('generation-message').textContent = count > 1 ? `${made} of ${count} prompts saved for later.` : `Made locally in ${response.seconds}s. Kept in Prompts → Made for you.`;
+    }
+    if (made) { renderLibrary(); if (!$('generator-dialog').open) toast(`${made} new ${made === 1 ? 'prompt is' : 'prompts are'} ready in Prompts.`); }
+  } catch (error) {
+    if (error.name !== 'AbortError') $('generation-message').textContent = error.message;
+    else $('generation-message').textContent = made ? `Cancelled. ${made} completed ${made === 1 ? 'prompt was' : 'prompts were'} kept.` : 'Cancelled. Your current writing has not changed.';
+  } finally {
+    batchRunning = false;
+    $('cancel-generation').hidden = true;
+    $('generate').disabled = !generator.ready;
+    $('generate-batch').disabled = !generator.ready;
+    $('load-model').disabled = false;
+    $('model-choice').disabled = generator.ready;
+    $('instant-generate').disabled = false;
+  }
+}
+async function setupPWA() {
+  if (!('serviceWorker' in navigator) || !isSecureContext) {
+    $('offline-status').textContent = 'Offline installation needs HTTPS or localhost.'; return;
+  }
+  try {
+    registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+    const check = () => {
+      if (registration.waiting && navigator.serviceWorker.controller) $('update-notice').hidden = false;
+    };
+    check(); registration.addEventListener('updatefound', () => {
+      const worker = registration.installing;
+      worker?.addEventListener('statechange', () => { if (worker.state === 'installed') check(); });
+    });
+    await navigator.serviceWorker.ready;
+    $('offline-status').textContent = 'Ready offline · all 144 prompts and your notebook.';
+  } catch { $('offline-status').textContent = 'Offline setup did not finish. Reopen once online to try again.'; }
+}
+let updating = false;
+navigator.serviceWorker?.addEventListener('controllerchange', () => { if (updating) location.reload(); });
+$('update-now').addEventListener('click', () => transition(async () => {
+  if (!registration?.waiting) return;
+  updating = true; registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+}));
+window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installEvent = event; });
+window.addEventListener('appinstalled', () => { installEvent = null; $('install').textContent = 'Installed'; toast('Poetry Reset is on your home screen.'); });
+$('install').addEventListener('click', async () => {
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) { $('install-help').textContent = 'You are already using the installed app.'; }
+  else if (installEvent) {
+    await installEvent.prompt(); await installEvent.userChoice; installEvent = null; return;
+  } else {
+    $('install-help').textContent = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+      ? 'In Safari, tap Share, then Add to Home Screen. Open the app once online to prepare offline use.'
+      : 'Open your browser’s menu and choose Install app or Add to Home Screen. If it is not offered, this browser may not support installation.';
+  }
+  $('install-help').hidden = false;
+});
+$('persist-storage').addEventListener('click', async () => {
+  try {
+    const persistent = await navigator.storage?.persist?.();
+    $('storage-detail').textContent = persistent ? 'Browser protection is enabled. Keep a separate backup too.' : 'This browser did not grant storage protection. Export a backup to keep your work safe.';
+  } catch { $('storage-detail').textContent = 'Storage protection is unavailable here. Backups still work.'; }
+});
+
+$('another').addEventListener('click', () => another());
+$('gentle').addEventListener('click', () => another('gentle'));
+$('favorite-current').addEventListener('click', () => toggleFavorite(active.prompt));
+writing.addEventListener('input', () => {
+  active.text = writing.value; dirty = true;
+  $('word-count').textContent = `${wordCount(active.text)} words`;
+  $('save-status').textContent = 'Saving…'; $('finish').disabled = !active.text.trim();
+  queueSave();
+});
+$('finish').addEventListener('click', finishWriting);
+$('keep-writing').addEventListener('click', () => { closeDialogs(); writing.focus(); });
+$('next-session').addEventListener('click', () => another());
+$('view-notebook').addEventListener('click', () => { closeDialogs(); location.hash = 'notebook'; });
+$('settings-open').addEventListener('click', async () => {
+  openDialog('settings-dialog');
+  try {
+    const entries = await entriesNow(), complete = entries.filter(e => e.status === 'complete');
+    $('practice-summary').textContent = `${complete.length} finished ${complete.length === 1 ? 'piece' : 'pieces'} · ${entries.reduce((s, e) => s + wordCount(e.text), 0).toLocaleString()} words. Your earlier sessions are included.`;
+  } catch { $('practice-summary').textContent = 'Your current writing is still on this page.'; }
+});
+document.querySelectorAll('.close-dialog').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+$('theme').addEventListener('change', event => { prefs.theme = event.target.value; applyTheme(); persistPrefs(); });
+systemTheme.addEventListener('change', applyTheme);
+$('timer-minutes').addEventListener('change', event => { prefs.minutes = Number(event.target.value); stopTimer(); persistPrefs(); });
+$('timer-toggle').addEventListener('click', startTimer); $('timer-stop').addEventListener('click', stopTimer);
+$('notebook-filter').addEventListener('change', renderNotebook); $('notebook-search').addEventListener('input', renderNotebook);
+$('category').addEventListener('change', event => { prefs.category = event.target.value; libraryLimit = 12; persistPrefs(); renderLibrary(); });
+$('pick-category').addEventListener('click', () => another());
+document.querySelectorAll('[data-collection]').forEach(button => button.addEventListener('click', () => {
+  collection = button.dataset.collection; libraryLimit = 12;
+  document.querySelectorAll('[data-collection]').forEach(b => b.setAttribute('aria-pressed', String(b === button))); renderLibrary();
+}));
+$('more-prompts').addEventListener('click', () => { libraryLimit += 12; renderLibrary(); });
+$('export-data').addEventListener('click', exportBackup); $('export-writings').addEventListener('click', exportWritings);
+$('import-data').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', event => restoreFile(event.target.files[0]));
+$('generator-open').addEventListener('click', () => {
+  const busy = generator.busy || batchRunning;
+  $('local-ai').open = busy; openDialog('generator-dialog');
+  if (!busy) makeInstant();
+});
+$('instant-generate').addEventListener('click', makeInstant);
+$('model-choice').addEventListener('change', updateModelDescription);
+$('load-model').addEventListener('click', loadModel);
+$('generate').addEventListener('click', () => generate());
+$('generate-batch').addEventListener('click', () => generate(3));
+$('cancel-generation').addEventListener('click', () => { generationRun++; generator.stop(); });
+$('unload-model').addEventListener('click', () => generator.stop());
+$('use-generated').addEventListener('click', () => { if (lastGenerated) switchPrompt(lastGenerated); });
+window.addEventListener('hashchange', () => { renderPage(); window.scrollTo(0, 0); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) queueSave(); });
+window.addEventListener('pagehide', () => { queueSave(); generator.stop(); });
+window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+function keyboardLayout() {
+  const keyboard = document.activeElement === writing && window.visualViewport && window.visualViewport.height < window.innerHeight * .78;
+  document.body.classList.toggle('keyboard-open', Boolean(keyboard));
+}
+window.visualViewport?.addEventListener('resize', keyboardLayout);
+writing.addEventListener('focus', keyboardLayout); writing.addEventListener('blur', () => document.body.classList.remove('keyboard-open'));
+
+async function init() {
+  try {
+    db = await openNotebook(); db.onversionchange = () => db.close();
+    const migrated = await migrateLegacy(db);
+    const savedPrefs = await getSetting(db, 'preferences');
+    if (savedPrefs && typeof savedPrefs === 'object') {
+      prefs = { ...defaults, ...savedPrefs };
+      for (const key of ['seen', 'recent', 'favorites', 'generated']) if (!Array.isArray(prefs[key])) prefs[key] = [];
+      if (!(prefs.category in CATEGORIES)) prefs.category = 'all';
+      if (!['light', 'dark', 'system'].includes(prefs.theme)) prefs.theme = 'light';
+      if (!(prefs.model in MODEL_INFO)) prefs.model = 'balanced';
+    }
+    const entries = await readAll(db), activeId = await getSetting(db, 'active-entry');
+    active = entries.find(e => e.id === activeId) || newEntry(PROMPTS[0]);
+    if (migrated) toast(`${migrated} earlier ${migrated === 1 ? 'piece' : 'pieces'} recovered in your notebook.`);
+  } catch {
+    active = newEntry(PROMPTS[0]);
+    storageWarning('Browser storage is unavailable. You can write here, but copy or export your words before leaving.');
+  }
+  applyTheme(); $('theme').value = prefs.theme; $('timer-minutes').value = String(prefs.minutes);
+  $('category').value = prefs.category; $('model-choice').value = prefs.model;
+  setTimerPreference(); updateModelDescription(); markSeen(active.prompt); renderEditor();
+  writing.disabled = false; $('main').inert = false; document.querySelector('.bottom-nav').inert = false;
+  $('settings-open').disabled = false; await renderPage(); setupPWA();
+}
+init();

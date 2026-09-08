@@ -1,34 +1,56 @@
 # Poetry Reset
 
-Poetry Reset is a private, local-first writing practice that turns difficult moments into short, concrete language. It combines one-to-three-minute prompts, grounding exercises, a 260-day progression, local writing history, and an optional in-browser language model.
+A small invitation to write: 144 original prompts, a private notebook, and optional local generation in an installable, mobile-first PWA.
 
-**Live app:** [lordofblackwood.github.io/poetry-reset](https://lordofblackwood.github.io/poetry-reset/)
+## Writing
 
-## Use the app
+Open the app and start with one prompt. **Another prompt** gives you a fresh beginning and keeps your previous draft in **Notebook**. Writing saves automatically on this device. **Finish writing** marks a piece finished and offers an optional craft follow-up; you can keep editing afterward.
 
-1. Choose a mood or use one of the Rescue controls.
-2. Write for one, two, or three minutes.
-3. Save a draft or complete the session to record your progress.
-4. Export your data periodically if you want a portable backup.
+The library includes six collections of 24 prompts: wonder, play, scene, voice, choice, and gentler starts. It offers unseen prompts before repeats, varies categories, and uses saved prompts as a modest preference signal. The invitations favor concrete situations, surprise, and open choices. They do not assume that writing more about something painful means that subject helped.
 
-The app can be installed from a supporting browser for a focused, app-like experience. Built-in prompts work without downloading a model.
+**Prompts** also holds bookmarks and locally generated invitations. **Settings** holds appearance, an optional timer, installation, and backups. There is no required daily progression or countdown.
 
-## Privacy
+## Offline use and privacy
 
-Drafts, progress, settings, and writing history are stored in the browser on the current device. Clearing browser storage removes that local data, so export a backup first if you want to keep it.
+Open the app once online and check Settings for **Ready offline**. The full curated library, writing, notebook, bookmarks, export, and restore then work without a connection. Installation requires HTTPS or localhost; iOS Safari provides Add to Home Screen in its Share menu.
 
-The optional local-model feature downloads a pinned WebLLM browser module and public model files. Prompt generation then runs in the browser; no account or API key is required.
+Writing lives in IndexedDB in this browser, on this device and origin. It does not sync automatically. Switching browsers, domains, or local preview ports gives a separate notebook. Use **Back up everything** to download JSON before clearing data or moving devices. **Restore backup** merges writing without overwriting existing pieces; **Export writings** produces plain text. Browser storage can be evicted, so keep a separate backup of work you value.
 
-## Run locally
+Earlier v3/v4 local history and all recoverable drafts are imported once. The original local-storage records remain untouched, and recovered source records are included in full backups. Concurrent tab edits preserve both versions. Updates wait until you choose **Save and update** or close all app tabs.
 
-Serve the repository with any static HTTP server rather than opening `index.html` directly. For example:
+## Making new prompts
+
+Choose **Prompts → Make a new prompt** for an instant, fully offline invitation. This generator combines situations and open invitations from 24 carefully authored families: 384 possible combinations across six moods. It excludes combinations already made and keeps each result in **Made for you**. This is an authored composer, not an AI inference or a shuffle of the 144 library prompts.
+
+**Invent with local AI** is an optional extra. Preparing a model requires the first download; generation then runs on the device without an account, subscription, or API key. The interface shows preparation progress, elapsed time, streamed output, and an immediate Cancel button. Completed prompts are saved for future offline use, including when generating three for later. Model outputs are less consistent than the authored prompts, so the instant composer is the default.
+
+- Small: Qwen 3.5 0.8B, for lower memory use and simpler results.
+- Balanced: Qwen 3.5 2B, for more capable writing, with a larger download and memory requirement.
+
+Local generation requires a compatible WebGPU browser and sufficient memory. A model runs in a separate worker so writing remains responsive. Preparation is stopped after four minutes and generation after two minutes rather than leaving an endless spinner. The first preparation downloads public model files from Hugging Face and MLC; fully cached files can be reused offline. Browser support, speed, and output quality vary. No writing is sent to these providers. **Build on my current writing** is off by default and includes only a short local excerpt if selected.
+
+The runtime is pinned and bundled locally; see `assets/vendor/README.md`. Core app use never requires downloading it.
+
+## Develop and verify
+
+No application build, server database, or secret is required. Serve this directory with any static HTTP server:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000/`. Localhost is a secure browser context, so service-worker and installability behavior can be tested there.
+Then visit `http://localhost:8000/`. Opening the HTML directly from disk does not enable saving and offline installation reliably.
+
+For regression checks:
+
+```sh
+npm ci
+npm test
+npm run prepare:offline
+```
+
+The tests cover prompt rotation, model cancellation, backup validation and additive restore, legacy recovery, save failure and tab conflicts, offline routing under a project subpath, and safe cache upgrades. Refresh the offline fingerprint after editing app files. If an older cached version is open, reload to discover the update and use **Save and update**.
 
 ## Deployment
 
-The site is deployed as a static GitHub Pages artifact by [the Pages workflow](.github/workflows/deploy.yml) whenever `main` is updated. The repository needs **Settings → Pages → Source** set to **GitHub Actions** once; no server, database, or build-time secret is required.
+The existing GitHub Pages workflow publishes a static artifact when `main` is updated. Pages should use **GitHub Actions** as its source. The workflow runs the regression tests, refreshes the offline fingerprint, and packages only the app files. Private recovery notes, design artifacts, tests, and development dependencies are excluded from the deployed artifact.

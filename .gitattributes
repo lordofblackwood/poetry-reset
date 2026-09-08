@@ -1,0 +1,3 @@
+# Preserve upstream strings and line endings in the bundled runtime and licenses.
+assets/vendor/*.js -whitespace linguist-generated=true
+assets/vendor/*LICENSE.txt -whitespace

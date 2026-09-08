@@ -2,12 +2,12 @@
   "id": "./",
   "name": "Poetry Reset",
   "short_name": "Poetry Reset",
-  "description": "A private, local-first prompt practice for finding a new way into a poem.",
+  "description": "A small invitation to write. 144 thoughtful prompts, a private notebook, and optional local generation.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#121416",
-  "theme_color": "#121416",
+  "background_color": "#f7f5ef",
+  "theme_color": "#f7f5ef",
   "icons": [
     {
       "src": "./assets/icons/icon-192.png",

@@ -1,0 +1,12 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+const root = new URL('../', import.meta.url);
+const files = ['index.html', 'manifest.webmanifest', 'assets/css/app.css', 'assets/js/app.js', 'assets/js/prompts.js', 'assets/js/storage.js', 'assets/js/generation.js', 'assets/js/model-worker.js', 'assets/js/composer.js', 'assets/icons/icon.svg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/apple-touch-icon.png'];
+const hash = createHash('sha256');
+for (const file of files) hash.update(await readFile(new URL(file, root)));
+const swURL = new URL('sw.js', root);
+const worker = await readFile(swURL, 'utf8');
+hash.update(worker.replace(/const CACHE_VERSION = '[^']+';/, "const CACHE_VERSION = '';"));
+const version = `v5-${hash.digest('hex').slice(0, 12)}`;
+await writeFile(swURL, worker.replace(/const CACHE_VERSION = '[^']+';/, `const CACHE_VERSION = '${version}';`));
+console.log(`Offline shell ${version}`);

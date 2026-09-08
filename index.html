@@ -1,201 +1,87 @@
 <!doctype html>
-<html lang="en" data-section="work" data-kind="tool" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A local-first, installable writing practice for redirecting difficult moments into short, concrete language.">
-  <meta name="author" content="Michael Khalil">
-  <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#121416" data-theme-color>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="A small invitation to write. 144 thoughtful prompts, a private notebook, and optional local generation. Works offline.">
+  <meta name="theme-color" content="#f7f5ef" id="theme-color">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Poetry Reset">
-  <script>
-    (() => {
-      const root = document.documentElement;
-      let theme = "dark";
-
-      try {
-        const savedTheme = localStorage.getItem("mica-theme");
-        if (savedTheme === "dark" || savedTheme === "light") theme = savedTheme;
-      } catch (_) {
-        // Storage can be unavailable in strict privacy contexts. Dark remains
-        // the deliberately chosen, fully functional default.
-      }
-
-      root.dataset.theme = theme;
-      const themeColor = document.querySelector("[data-theme-color]");
-      if (themeColor) themeColor.content = theme === "dark" ? "#121416" : "#f6f1e7";
-    })();
-  </script>
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Poetry Reset">
-  <meta property="og:description" content="A local-first, installable writing practice for redirecting difficult moments into short, concrete language.">
-  <meta property="og:url" content="https://lordofblackwood.github.io/poetry-reset/">
   <title>Poetry Reset</title>
-  <link rel="canonical" href="https://lordofblackwood.github.io/poetry-reset/">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="./assets/css/site.css">
-  <script defer src="./assets/js/site.js"></script>
+  <link rel="stylesheet" href="./assets/css/app.css">
+  <script type="module" src="./assets/js/app.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
-  <header class="site-header"><a class="brand" href="https://lordofblackwood.github.io/mica-site/" aria-label="Mica portfolio">Mica</a><div class="site-header__controls"><button type="button" class="theme-toggle" data-theme-toggle="true" aria-label="Switch to light mode"><span class="theme-toggle__icon" data-theme-icon="true" aria-hidden="true">☀</span><span class="theme-toggle__label" data-theme-label="true">Light</span></button></div></header>
-  <main id="main-content" class="site-main">
-    <div class="page-content"><section class="poetry-reset" data-poetry-reset="true"><header class="poetry-reset__masthead"><div class="poetry-reset__masthead-copy"><h1>Poetry Reset</h1>
-<p class="poetry-reset__tagline">Turn the next three minutes into language.</p>
-<p class="poetry-reset__privacy-line">Drafts are stored on this device.</p></div>
-<div class="poetry-reset__masthead-controls"><button class="poetry-reset__button poetry-reset__button--install" data-pr-action="install" type="button">Install app</button>
-<p class="poetry-reset__model-badge" data-pr-output="llm-badge" role="status">Local model not loaded</p></div></header>
-
-<section aria-label="Writing progress" class="poetry-reset__stats"><dl class="poetry-reset__stat"><dt class="poetry-reset__sr-only">Current day</dt>
-<dd data-pr-stat="day">Day 01 / 260</dd></dl>
-<dl class="poetry-reset__stat"><dt class="poetry-reset__sr-only">Current streak</dt>
-<dd data-pr-stat="streak">0 day streak</dd></dl>
-<dl class="poetry-reset__stat"><dt class="poetry-reset__sr-only">Completed sessions</dt>
-<dd data-pr-stat="sessions">0 sessions</dd></dl>
-<dl class="poetry-reset__stat"><dt class="poetry-reset__sr-only">Words written</dt>
-<dd data-pr-stat="words">0 words</dd></dl></section>
-
-<section aria-labelledby="poetry-reset-rescue-heading" class="poetry-reset__rescue"><h2 id="poetry-reset-rescue-heading">Rescue</h2>
-<div class="poetry-reset__rescue-controls"><button class="poetry-reset__button poetry-reset__button--emergency" data-pr-action="emergency" type="button">Emergency prompt</button>
-<button class="poetry-reset__button" data-pr-action="urge-surf" type="button">Urge surf</button>
-<button class="poetry-reset__button" data-pr-action="ground" type="button">Ground me</button></div>
-<p class="poetry-reset__care-note">Creative support, not emergency care.</p></section>
-
-<div class="poetry-reset__workspace"><section aria-labelledby="poetry-reset-prompt" class="poetry-reset__writing"><fieldset class="poetry-reset__mood"><legend>Mood</legend>
-<div class="poetry-reset__mood-options" data-pr-moods="true"><button aria-pressed="false" class="poetry-reset__mood-button" data-pr-mood="calm" type="button">Calm</button>
-<button aria-pressed="false" class="poetry-reset__mood-button" data-pr-mood="intense" type="button">Intense</button>
-<button aria-pressed="true" class="poetry-reset__mood-button" data-pr-mood="identity" type="button">Identity</button>
-<button aria-pressed="false" class="poetry-reset__mood-button" data-pr-mood="emergency" type="button">Emergency</button></div></fieldset>
-
-<p class="poetry-reset__prompt-meta"><span data-pr-output="week">Day 01</span>
-<span aria-hidden="true"> · </span>
-<span data-pr-output="phase">Interruption</span>
-<span aria-hidden="true"> · </span>
-<span data-pr-output="mode">Identity</span></p>
-<h2 class="poetry-reset__prompt" data-pr-output="prompt" id="poetry-reset-prompt">Someone asks you, very gently, ‘When did you start believing you were the one who would always be left behind?’</h2>
-
-<div class="poetry-reset__prompt-notes"><section aria-labelledby="poetry-reset-why-heading"><h3 id="poetry-reset-why-heading">Why it works</h3>
-<p data-pr-output="why">Concrete detail moves the loop from explanation into craft.</p></section>
-<section aria-labelledby="poetry-reset-followup-heading"><h3 id="poetry-reset-followup-heading">Follow-up</h3>
-<p data-pr-output="followup">Rewrite the final line so it contains the smallest possible amount of hope.</p></section></div>
-
-<div class="poetry-reset__prompt-controls"><button class="poetry-reset__button poetry-reset__button--emergency" data-pr-action="emergency" type="button">Emergency prompt</button>
-<button class="poetry-reset__button" data-pr-action="generate" type="button">Generate local prompt</button>
-<button class="poetry-reset__button" data-pr-action="new-prompt" type="button">New prompt</button>
-<button class="poetry-reset__button" data-pr-action="copy" type="button">Copy</button></div>
-
-<label class="poetry-reset__sr-only" for="poetry-reset-writing">Your writing</label>
-<textarea aria-describedby="poetry-reset-save-status" autocomplete="off" class="poetry-reset__textarea" data-pr-field="writing" id="poetry-reset-writing" maxlength="50000" placeholder="Begin before you feel ready." spellcheck="true"></textarea>
-<div class="poetry-reset__draft-meta"><p data-pr-save-status="true" id="poetry-reset-save-status">Local saved</p>
-  <p data-pr-draft-words="true">0 words</p></div>
-
-<div class="poetry-reset__timer-controls"><fieldset class="poetry-reset__timer-presets"><legend>Time</legend>
-<button aria-pressed="true" class="poetry-reset__timer-button" data-pr-action="timer-1" type="button">1 min</button>
-<button aria-pressed="false" class="poetry-reset__timer-button" data-pr-action="timer-2" type="button">2 min</button>
-<button aria-pressed="false" class="poetry-reset__timer-button" data-pr-action="timer-3" type="button">3 min</button></fieldset>
-<div class="poetry-reset__timer-readout"><output aria-live="off" data-pr-output="timer">01:00</output>
-<span data-pr-timer-state="true">ready</span></div>
-<button class="poetry-reset__button poetry-reset__button--quiet" data-pr-action="timer-stop" type="button">Reset</button>
-<div class="poetry-reset__session-actions"><button class="poetry-reset__button" data-pr-action="save-draft" type="button">Save draft</button>
-<button class="poetry-reset__button poetry-reset__button--emergency" data-pr-action="complete" type="button">Complete session</button></div></div></section>
-
-<aside aria-labelledby="poetry-reset-model-heading" class="poetry-reset__model"><h2 id="poetry-reset-model-heading">Local model</h2>
-<p>No account or API key. The first load downloads a model; generation then runs in this browser.</p>
-
-<label for="poetry-reset-model">Choose a local model</label>
-<select id="poetry-reset-model" class="poetry-reset__select" data-pr-field="model"><option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 1B · lighter</option>
-<option value="Phi-3.5-mini-instruct-q4f16_1-MLC-1k">Phi 3.5 mini · stronger</option></select>
-<button class="poetry-reset__button poetry-reset__button--model" data-pr-action="load-model" type="button">Load local model</button>
-
-<div class="poetry-reset__model-progress"><output data-pr-model-percent="true">0%</output>
-<progress aria-label="Local model download progress" data-pr-model-progress="true" max="100" value="0">0%</progress></div>
-<p aria-live="off" class="poetry-reset__model-status" data-pr-output="model-status">WebGPU check pending</p>
-
-<p class="poetry-reset__model-link"><a href="#starter-system-prompt">Starter system prompt</a></p>
-<details class="poetry-reset__privacy-details"><summary>How local privacy works</summary>
-<p>Built-in prompts do not load model code. If you choose the optional model, this page imports a pinned WebLLM module from esm.run and downloads public model files; generation is designed to run in your browser, and loading it means trusting that provider. Drafts, progress, and prompt history otherwise remain in this browser unless you export them.</p></details></aside></div>
-
-<div class="poetry-reset__progress-layout"><section aria-labelledby="poetry-reset-progression-heading" class="poetry-reset__progression"><h2 id="poetry-reset-progression-heading">Progression map</h2>
-<p>260 days, from interruption to mastery.</p>
-<ol class="poetry-reset__phase-legend"><li data-pr-phase="interruption"><span>1–30</span><span>Interruption</span></li>
-<li data-pr-phase="emotional-precision"><span>31–70</span><span>Emotional precision</span></li>
-<li data-pr-phase="identity-reconstruction"><span>71–120</span><span>Identity reconstruction</span></li>
-<li data-pr-phase="power-boundaries"><span>121–180</span><span>Power and boundaries</span></li>
-<li data-pr-phase="transformation"><span>181–230</span><span>Transformation</span></li>
-<li data-pr-phase="mastery"><span>231–260</span><span>Mastery</span></li></ol>
-<div aria-label="260-day writing progression" class="poetry-reset__map" data-pr-map="true" role="group"><p class="poetry-reset__map-loading">Loading your 260-day map…</p></div>
-<p class="poetry-reset__map-note">Choose a day to revisit its prompt and draft.</p></section>
-
-<aside aria-labelledby="poetry-reset-intervention-heading" class="poetry-reset__intervention"><h2 id="poetry-reset-intervention-heading">Interventions</h2>
-<h3>Urge surf</h3>
-<div aria-live="polite" class="poetry-reset__intervention-copy" data-pr-output="intervention" role="status"><p>For 90 seconds, do not argue with the urge.</p>
-<p>Notice where it lives in the body.</p>
-<p>Give it shape, temperature, and movement.</p>
-<p>Say: ‘This rises. This peaks. This passes.’</p>
-<p>Then write one sentence that starts with ‘It moves like…’</p></div>
-<div aria-label="Ninety-second urge-surf breathing timer" class="poetry-reset__breath" data-pr-breath="true"><span class="poetry-reset__breath-circle" data-pr-output="breath-label">Exhale</span>
-<output data-pr-breath-timer="true">90 sec</output></div></aside></div>
-
-<div class="poetry-reset__records-layout"><section aria-labelledby="poetry-reset-history-heading" class="poetry-reset__history"><div class="poetry-reset__section-heading"><h2 id="poetry-reset-history-heading">Writing history</h2>
-<div class="poetry-reset__import-export"><button class="poetry-reset__button" data-pr-action="export-data" type="button">Export data</button>
-<button class="poetry-reset__button" data-pr-action="import-data" type="button">Import data</button>
-<button class="poetry-reset__button" data-pr-action="export-text" type="button">Export writings</button>
-<input accept="application/json" data-pr-field="import-file" hidden="hidden" id="poetry-reset-import" type="file"/></div></div>
-<div aria-label="Saved writing history" class="poetry-reset__history-list" data-pr-history="true"><p>No saved writings yet.</p>
-<p>Save a draft or complete a day to keep your work.</p></div></section>
-
-<section aria-labelledby="poetry-reset-settings-heading" class="poetry-reset__settings"><h2 id="poetry-reset-settings-heading">Settings</h2>
-<div class="poetry-reset__setting"><label for="poetry-reset-target">Daily target</label>
-<select id="poetry-reset-target" class="poetry-reset__select" data-pr-field="target-minutes"><option value="1">1 min</option>
-<option value="2">2 min</option>
-<option value="3">3 min</option></select></div>
-<div class="poetry-reset__setting"><label for="poetry-reset-sound">Sound</label>
-<select id="poetry-reset-sound" class="poetry-reset__select" data-pr-field="sound"><option value="on">on</option>
-<option value="off">off</option></select></div>
-
-<details class="poetry-reset__system-prompt" id="starter-system-prompt"><summary>Starter system prompt</summary>
-<label class="poetry-reset__sr-only" for="poetry-reset-system-prompt">Local model system prompt</label>
-<textarea class="poetry-reset__textarea poetry-reset__textarea--system" data-pr-field="system-prompt" id="poetry-reset-system-prompt" spellcheck="true">You are a trauma-informed poetry coach, behavioral redirection designer, and master writing teacher.
-
-Generate exactly one short writing prompt for a 1–3 minute session.
-
-The prompt must:
-- interrupt compulsive loops without shaming the writer
-- build a strong positive self-identity
-- use one precise writing constraint
-- be emotionally gripping within five seconds
-- avoid generic advice
-- avoid telling the user they are broken
-- avoid clinical claims, diagnosis, or crisis counseling
-- be safe: no self-harm instructions, no spiraling, no revenge fantasies
-- include one follow-up that stabilizes or strengthens the writer after the intense moment
-
-Return JSON only:
-{
-  "prompt": "...",
-  "why": "One sentence explaining the writing or attention mechanism.",
-  "followup": "One short follow-up prompt.",
-  "mode": "calm|intense|identity|emergency"
-}</textarea>
-<button class="poetry-reset__button" data-pr-action="reset-system" type="button">Reset starter prompt</button></details>
-
-<div class="poetry-reset__reset-controls"><button class="poetry-reset__button" data-pr-action="reset-streak" type="button">Reset streak only</button>
-<button class="poetry-reset__button poetry-reset__button--emergency" data-pr-action="reset-all" type="button">Reset everything</button></div>
-<p class="poetry-reset__reset-note">Missing a day is information, not failure.</p>
-<p class="poetry-reset__storage-note">Stored only in this browser unless you export it.</p></section></div>
-
-<p aria-atomic="true" aria-live="polite" class="poetry-reset__sr-only" data-pr-announcement="true" role="status"></p></section>
-
-<noscript><p class="poetry-reset__noscript">Poetry Reset needs JavaScript for local saving, timers, progression, and optional local-model generation. Your browser can still display the starter prompt above.</p></noscript>
-
-<script defer src="./assets/js/poetry-reset.js"></script>
-</div>
-
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-write" viewBox="0 0 24 24"><path d="m16 3 5 5M3 21l5-1L21 7a2 2 0 0 0-4-4L4 16Z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M9 3v18"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M9 18h6m-6 3h6M8 15a7 7 0 1 1 8 0l-1 3H9Z"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 8a9 9 0 0 0-15-3L2 8m0-6v6h6m-4 8a9 9 0 0 0 15 3l3-3m0 6v-6h-6"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4Z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 5h5m4 0h9M3 12h12m4 0h2M3 19h3m4 0h11"/><circle cx="10" cy="5" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="19" r="2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </defs></svg>
+  <a class="skip-link" href="#main">Skip to writing</a>
+  <header class="app-header"><a class="brand" href="#write">Poetry Reset</a><button id="settings-open" class="icon-button" aria-label="Settings"><svg><use href="#i-settings"/></svg></button></header>
+  <main id="main" tabindex="-1">
+    <p id="storage-warning" class="notice error" role="alert" hidden></p>
+    <p id="update-notice" class="notice" hidden>An update is ready. <button id="update-now" class="text-button">Save and update</button></p>
+    <section id="write-page" class="write-page" aria-label="Write">
+      <h1 id="current-prompt" class="prompt">The town’s clockmaker is retiring. For his last job, he is asked to build a clock that measures something other than time. What does he make?</h1>
+      <div class="prompt-actions"><button id="another" class="text-button"><svg><use href="#i-refresh"/></svg>Another prompt</button><button id="favorite-current" class="icon-button" aria-label="Save prompt" aria-pressed="false"><svg><use href="#i-bookmark"/></svg></button></div>
+      <div class="gentle-row"><button id="gentle" class="text-button quiet">Need a gentler start?</button><button id="timer-toggle" class="text-button quiet" hidden>Start 2 min</button></div>
+      <div id="timer-row" class="notice" hidden><span id="timer-readout" role="timer">02:00</span><button id="timer-stop" class="text-button">Stop timer</button></div>
+      <label class="sr-only" for="writing">Your writing</label>
+      <textarea id="writing" placeholder="A few words are enough." spellcheck="true" aria-describedby="save-status" disabled></textarea>
+      <div class="draft-meta"><span id="save-status" role="status">Opening your notebook…</span><span id="word-count">0 words</span></div>
+      <button id="finish" class="primary" disabled>Finish writing</button>
+    </section>
+    <section id="notebook-page" class="secondary-page" aria-labelledby="notebook-heading" hidden>
+      <h1 id="notebook-heading">Your notebook</h1><p class="intro">Little beginnings. Things worth keeping.</p>
+      <div class="toolbar"><label class="sr-only" for="notebook-filter">Show writings</label><select id="notebook-filter"><option value="all">All writing</option><option value="draft">Drafts</option><option value="complete">Finished</option></select><button class="text-button" id="export-writings">Export writings</button></div>
+      <label class="sr-only" for="notebook-search">Search your writing</label><input type="search" id="notebook-search" placeholder="Find a few words…" autocomplete="off">
+      <p id="notebook-count" class="small muted"></p><div id="entries" class="ruled-list"></div>
+    </section>
+    <section id="prompts-page" class="secondary-page" aria-labelledby="prompts-heading" hidden>
+      <h1 id="prompts-heading">Find a beginning</h1><p class="intro">144 invitations to go somewhere new.</p>
+      <div class="library-controls"><label for="category">What sounds good?</label><select id="category"><option value="all">Surprise me</option><option value="wonder">Wonder</option><option value="play">Something playful</option><option value="scene">A scene</option><option value="voice">A voice</option><option value="agency">A choice</option><option value="gentle">A gentler start</option></select></div>
+      <div class="toolbar"><button id="pick-category" class="secondary">Pick one for me</button><button id="generator-open" class="text-button">Make a new prompt</button></div>
+      <div class="filter-tabs" aria-label="Prompt collection"><button data-collection="all" aria-pressed="true">All prompts</button><button data-collection="favorites" aria-pressed="false">Saved</button><button data-collection="generated" aria-pressed="false">Made for you</button></div>
+      <p id="library-count" class="small muted"></p><div id="prompt-list" class="ruled-list"></div><button id="more-prompts" class="secondary" hidden>Show more</button>
+    </section>
   </main>
-  <footer class="site-footer"><div class="site-footer__links"><a href="https://lordofblackwood.github.io/mica-site/">Mica website</a><a href="https://github.com/lordofblackwood" rel="me">GitHub</a><span>© 2026 Michael Khalil</span></div><p>having fun learning and failing</p></footer>
+  <nav class="bottom-nav" aria-label="Main navigation"><a href="#write" aria-current="page"><svg><use href="#i-write"/></svg><span>Write</span></a><a href="#notebook"><svg><use href="#i-book"/></svg><span>Notebook</span></a><a href="#prompts"><svg><use href="#i-spark"/></svg><span>Prompts</span></a></nav>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="settings-dialog"><div class="dialog-heading"><h2>Make yourself at home</h2><button class="icon-button close-dialog" aria-label="Close settings"><svg><use href="#i-close"/></svg></button></div>
+    <div class="setting-row"><label for="theme">Appearance</label><select id="theme"><option value="light">Paper</option><option value="dark">Night</option><option value="system">Match device</option></select></div>
+    <div class="setting-row"><label for="timer-minutes">Writing timer</label><select id="timer-minutes"><option value="0">No timer</option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option></select></div>
+    <p class="small muted">A timer is an invitation to begin. You can keep writing when it ends.</p>
+    <div class="settings-section"><h3>Keep it close</h3><p id="offline-status" class="small" role="status">Preparing offline access…</p><button id="install" class="secondary">Install Poetry Reset</button><p id="install-help" class="small muted" hidden></p></div>
+    <div class="settings-section"><h3>Your writing belongs to you</h3><p class="small muted">Everything stays in this browser on this device. Clearing browser data removes it. Keep a backup of work you want to keep.</p><div class="button-row"><button id="export-data" class="secondary">Back up everything</button><button id="import-data" class="secondary">Restore backup</button></div><input id="import-file" type="file" accept="application/json,.json" hidden><button id="persist-storage" class="text-button">Ask browser to keep offline data</button><p id="storage-detail" class="small muted" role="status"></p></div>
+    <details class="settings-section"><summary>Your practice</summary><p id="practice-summary" class="small"></p><p class="small muted">A missed day does not take anything away from what you have written.</p></details>
+    <p class="small muted">Poetry Reset · A small invitation to write.</p>
+  </dialog>
+  <dialog id="finish-dialog"><div class="dialog-heading"><h2>You made something.</h2><button class="icon-button close-dialog" aria-label="Close writing saved"><svg><use href="#i-close"/></svg></button></div><p>Your writing is in your notebook.</p><div class="followup"><span id="craft-focus" class="small muted"></span><p id="followup-text"></p></div><div class="button-column"><button id="keep-writing" class="primary">Keep working on this</button><button id="next-session" class="secondary">A new beginning</button><button id="view-notebook" class="text-button">Go to notebook</button></div></dialog>
+  <dialog id="generator-dialog"><div class="dialog-heading"><h2>Make a new prompt</h2><button class="icon-button close-dialog" aria-label="Close generator"><svg><use href="#i-close"/></svg></button></div>
+    <p id="instant-message" class="small muted">A fresh beginning, ready offline.</p>
+    <div id="generation-result" hidden><p id="result-text" class="result-text"></p><button id="use-generated" class="primary">Write from this</button></div>
+    <button id="instant-generate" class="text-button">Make another</button>
+    <details id="local-ai" class="settings-section"><summary>Invent with local AI</summary>
+    <p class="small muted">Optional, with a first-time download. No account, API key, or cloud generation.</p>
+    <div id="model-setup"><label for="model-choice">Local model</label><select id="model-choice"><option value="small">Small · lower memory</option><option value="balanced">Balanced · richer writing</option></select><p id="model-description" class="small muted"></p><button id="load-model" class="secondary">Download &amp; prepare</button></div>
+    <div class="settings-section"><label for="generation-direction">Give it a direction <span class="muted">(optional)</span></label><input id="generation-direction" maxlength="160" placeholder="A funny scene in an ordinary place" autocomplete="off"><label class="checkbox-row"><input type="checkbox" id="use-draft">Build on my current writing</label><p class="small muted">Uses a short excerpt locally. Leave off for a fresh start.</p></div>
+    <div id="generation-progress" class="generation-progress" hidden><div class="toolbar"><span id="generation-status" role="status">Preparing…</span><span id="generation-time" class="small muted">0s</span></div><progress id="model-progress" max="1" value="0" aria-label="Model preparation progress"></progress><p id="generation-detail" class="small muted"></p><p id="generation-preview" class="generated-preview"></p></div>
+    <p id="generation-message" class="small" role="status"></p>
+    <div class="button-row"><button id="generate" class="primary" disabled>Generate a prompt</button><button id="cancel-generation" class="secondary" hidden>Cancel</button></div>
+    <button id="generate-batch" class="text-button" disabled>Make 3 for later</button>
+    <details class="small muted"><summary>About local generation</summary><p>The first setup downloads public model files from Hugging Face and MLC. Once fully cached, it can run offline on a compatible device. Speed and quality depend on your phone. Keep the app open while generating; Cancel stops work immediately. Your writing is never sent to these providers.</p><button id="unload-model" class="text-button">Release model memory</button></details>
+    </details>
+    <p class="small muted">Instant prompts combine carefully written situations and invitations. Local AI can invent further; its results vary.</p>
+  </dialog>
+  <noscript><p class="notice">Enable JavaScript to save writing, browse prompts, and prepare offline access. The opening prompt is yours to use above.</p></noscript>
 </body>
 </html>
