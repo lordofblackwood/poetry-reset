@@ -1,6 +1,7 @@
-// Definitions are paraphrased from the Academy of American Poets glossary.
+import { MORE_VERSE_STRUCTURES } from './verse-catalog.js';
+// Definitions are paraphrased from the linked references.
 // The short practice outlines are original suggestions, not additional formal rules.
-export const VERSE_STRUCTURES = [
+const STARTER_STRUCTURES = [
   { id: 'free-verse', name: 'Free verse', shape: 'Your own line lengths · no fixed rhyme or meter', gentle: true,
     categories: ['gentle', 'agency', 'wonder'], skills: ['omission', 'movement'],
     explanation: 'Free verse lets the rhythm of your language shape the poem instead of following a fixed meter or rhyme scheme. Line breaks still matter: they can slow a moment down or give a word room.',
@@ -74,14 +75,25 @@ export const VERSE_STRUCTURES = [
     outline: ['Choose a short word and write its letters down the margin.', 'Begin a line with each letter.', 'Let each line add a detail from the same scene.'],
     tip: 'A four-letter word gives you four lines. The word does not have to be the title.', source: 'acrostic' },
 ];
+export const VERSE_GROUPS = { all: 'All guides', open: 'Open forms & voices', short: 'Short & counted', stanza: 'Stanzas & rhyme', repeat: 'Repeating & linked', sonnet: 'Sonnets & longer forms', wordplay: 'Words & visual patterns', practice: 'Original writing patterns' };
+export const VERSE_STRUCTURES = [...STARTER_STRUCTURES.map(form => ({
+  ...form, group: ['haiku', 'tanka', 'cinquain'].includes(form.id) ? 'short' : ['couplets', 'tercets', 'quatrains'].includes(form.id) ? 'stanza' : ['anaphora', 'refrain'].includes(form.id) ? 'repeat' : form.id === 'acrostic' ? 'wordplay' : 'open',
+  kind: ['anaphora', 'refrain'].includes(form.id) ? 'Poetic device' : 'Form or stanza',
+  source: `https://poets.org/glossary${form.source ? '/' + form.source : ''}`,
+})), ...MORE_VERSE_STRUCTURES];
 export const VERSE_BY_ID = new Map(VERSE_STRUCTURES.map(form => [form.id, form]));
 export const normalizeVerse = value => VERSE_BY_ID.has(value) ? value : null;
+
+export function filterVerse(query = '', group = 'all') {
+  const words = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+  return VERSE_STRUCTURES.filter(form => (group === 'all' || form.group === group) && words.every(word => `${form.name} ${form.shape} ${form.explanation} ${form.kind}`.toLocaleLowerCase().includes(word)));
+}
 
 export function suggestVerse(prompt = {}, exclude = [], random = Math.random) {
   const eligible = VERSE_STRUCTURES.filter(form => prompt.category !== 'gentle' || form.gentle);
   let pool = eligible.filter(form => !exclude.includes(form.id));
   if (!pool.length) pool = eligible.filter(form => form.id !== exclude.at(-1));
   const skill = (prompt.skill || '').toLowerCase();
-  const weighted = pool.flatMap(form => Array(1 + (form.categories.includes(prompt.category) ? 3 : 0) + (form.skills.some(word => skill.includes(word)) ? 2 : 0)).fill(form));
+  const weighted = pool.flatMap(form => Array(1 + (form.gentle ? 1 : 0) + (form.categories.includes(prompt.category) ? 3 : 0) + (form.skills.some(word => skill.includes(word)) ? 2 : 0)).fill(form));
   return weighted[Math.min(weighted.length - 1, Math.floor(random() * weighted.length))];
 }

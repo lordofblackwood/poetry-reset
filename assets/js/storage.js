@@ -1,4 +1,5 @@
-import { normalizeVerse } from './verse.js';
+import { normalizeVerse, VERSE_STRUCTURES } from './verse.js';
+import { CONNECTED_BY_ID } from './collections.js';
 
 export const DB_NAME = "poetry-reset-notebook";
 export const LEGACY_KEYS = ["mica-poetry-reset-v4", "poetry_reset_v3_state", "poetryResetState"];
@@ -73,8 +74,10 @@ export function normalizePrompt(raw) {
   if (!value || typeof value !== "object") return null;
   const text = string(value.text || value.prompt).trim();
   if (!text || text.length > 4000) return null;
+  const connected = CONNECTED_BY_ID.get(value.id);
   return { id: string(value.id, `saved-${uid()}`), text, followup: string(value.followup),
-    category: string(value.category, "all"), skill: string(value.skill), source: string(value.source, "saved") };
+    category: string(value.category, "all"), skill: string(value.skill), source: string(value.source, "saved"),
+    ...(connected ? { collectionId: connected.collectionId, part: connected.part, title: connected.title } : {}) };
 }
 
 export function legacyEntries(raw) {
@@ -153,6 +156,7 @@ export function parseBackup(raw) {
   if (['light', 'dark', 'system'].includes(raw.preferences?.theme)) preferences.theme = raw.preferences.theme;
   if ([0, 1, 2, 3].includes(raw.preferences?.minutes)) preferences.minutes = raw.preferences.minutes;
   if (typeof raw.preferences?.verseGuidance === 'boolean') preferences.verseGuidance = raw.preferences.verseGuidance;
+  if (Array.isArray(raw.preferences?.verseHistory)) preferences.verseHistory = raw.preferences.verseHistory.map(normalizeVerse).filter(Boolean).slice(-VERSE_STRUCTURES.length);
   for (const key of ['seen', 'recent']) if (Array.isArray(raw.preferences?.[key])) preferences[key] = raw.preferences[key].filter(x => typeof x === 'string');
   return { entries, prompts, preferences, legacy: Array.isArray(raw.legacy) ? raw.legacy : [], favorites: Array.isArray(raw.favorites) ? raw.favorites.filter(x => typeof x === "string") : [] };
 }

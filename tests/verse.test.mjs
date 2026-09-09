@@ -41,3 +41,20 @@ test('guide changes survive reopening and backup restore without changing any wr
   assert.equal(unknown.preferences.verseGuidance,undefined);
   db.close();
 });
+
+test('the expanded library is searchable by family and explanation without losing legacy guide IDs', async()=>{
+  const { VERSE_BY_ID, VERSE_GROUPS, filterVerse } = await import('../assets/js/verse.js');
+  assert.equal(VERSE_STRUCTURES.length, 190);
+  assert.equal(VERSE_BY_ID.size, 190);
+  for(const form of VERSE_STRUCTURES) {
+    assert.ok(VERSE_GROUPS[form.group], form.id);
+    assert.ok(form.explanation && form.shape && form.outline.length >= 2, form.id);
+    if (form.source) assert.equal(new URL(form.source).protocol, 'https:');
+    else assert.equal(form.kind, 'Original writing pattern');
+  }
+  assert.ok(VERSE_BY_ID.has('couplets') && VERSE_BY_ID.has('haiku'));
+  assert.ok(filterVerse('  SHAKESPEAREAN  ', 'sonnet').some(f => f.id === 'shakespearean-sonnet'));
+  assert.equal(filterVerse('shakespearean', 'short').length, 0);
+  assert.ok(filterVerse('refrain', 'repeat').length > 10);
+  assert.deepEqual(filterVerse('not-a-real-guide'), []);
+});

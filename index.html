@@ -31,6 +31,7 @@
     <p id="storage-warning" class="notice error" role="alert" hidden></p>
     <p id="update-notice" class="notice" hidden>An update is ready. <button id="update-now" class="text-button">Save and update</button></p>
     <section id="write-page" class="write-page" aria-label="Write">
+      <button id="piece-collection" class="text-button collection-context" hidden></button>
       <h1 id="current-prompt" class="prompt">The town’s clockmaker is retiring. For his last job, he is asked to build a clock that measures something other than time. What does he make?</h1>
       <div class="prompt-actions"><button id="another" class="text-button"><svg><use href="#i-refresh"/></svg>Another prompt</button><button id="favorite-current" class="icon-button" aria-label="Save prompt" aria-pressed="false"><svg><use href="#i-bookmark"/></svg></button></div>
       <div class="gentle-row"><button id="gentle" class="text-button quiet">Need a gentler start?</button><button id="verse-open" class="text-button quiet" aria-label="Choose an optional verse structure" aria-haspopup="dialog" aria-controls="verse-dialog">Verse guide</button><button id="timer-toggle" class="text-button quiet" hidden>Start 2 min</button></div>
@@ -45,13 +46,15 @@
       <h1 id="notebook-heading">Your notebook</h1><p class="intro">Little beginnings. Things worth keeping.</p>
       <div class="toolbar"><label class="sr-only" for="notebook-filter">Show writings</label><select id="notebook-filter"><option value="all">All writing</option><option value="draft">Drafts</option><option value="complete">Finished</option></select><button class="text-button" id="export-writings">Export writings</button></div>
       <label class="sr-only" for="notebook-search">Search your writing</label><input type="search" id="notebook-search" placeholder="Find a few words…" autocomplete="off">
-      <p id="notebook-count" class="small muted"></p><div id="entries" class="ruled-list"></div>
+      <label class="sr-only" for="notebook-collection">Writing collection</label><select id="notebook-collection"><option value="all">Every collection</option></select>
+      <p id="notebook-count" class="small muted"></p><button id="read-collection" class="text-button" hidden>Read these pieces together</button><div id="entries" class="ruled-list"></div>
     </section>
     <section id="prompts-page" class="secondary-page" aria-labelledby="prompts-heading" hidden>
-      <h1 id="prompts-heading">Find a beginning</h1><p class="intro">144 invitations to go somewhere new.</p>
-      <div class="library-controls"><label for="category">What sounds good?</label><select id="category"><option value="all">Surprise me</option><option value="wonder">Wonder</option><option value="play">Something playful</option><option value="scene">A scene</option><option value="voice">A voice</option><option value="agency">A choice</option><option value="gentle">A gentler start</option></select></div>
+      <h1 id="prompts-heading">Find a beginning</h1><p class="intro">A small piece. Or part of something larger.</p>
+      <button id="connected-open" class="collection-invitation"><span>Build something larger</span><span class="small muted">48 connected prompts · a world, a collection, a story →</span></button>
+      <div id="standalone-controls"><div class="library-controls"><label for="category">What sounds good?</label><select id="category"><option value="all">Surprise me</option><option value="wonder">Wonder</option><option value="play">Something playful</option><option value="scene">A scene</option><option value="voice">A voice</option><option value="agency">A choice</option><option value="gentle">A gentler start</option></select></div>
       <div class="toolbar"><button id="pick-category" class="secondary">Pick one for me</button><button id="generator-open" class="text-button">Make a new prompt</button></div>
-      <div class="filter-tabs" aria-label="Prompt collection"><button data-collection="all" aria-pressed="true">All prompts</button><button data-collection="favorites" aria-pressed="false">Saved</button><button data-collection="generated" aria-pressed="false">Made for you</button></div>
+      </div><div class="filter-tabs" aria-label="Prompt collection"><button data-collection="all" aria-pressed="true">All prompts</button><button data-collection="connected" aria-pressed="false">Connected</button><button data-collection="favorites" aria-pressed="false">Saved</button><button data-collection="generated" aria-pressed="false">Made for you</button></div>
       <p id="library-count" class="small muted"></p><div id="prompt-list" class="ruled-list"></div><button id="more-prompts" class="secondary" hidden>Show more</button>
     </section>
   </main>
@@ -59,15 +62,17 @@
   <div id="toast" class="toast" role="status" hidden></div>
   <dialog id="verse-dialog" aria-labelledby="verse-heading"><div class="dialog-heading"><h2 id="verse-heading">Verse guide</h2><button class="icon-button close-dialog" aria-label="Close verse guide"><svg><use href="#i-close"/></svg></button></div>
     <p class="small muted">A starting shape, never a test. Yours to bend.</p>
+    <details id="verse-browser"><summary>Explore 190 forms &amp; patterns</summary><label class="sr-only" for="verse-search">Search verse guides</label><input type="search" id="verse-search" placeholder="Find a form, rhyme, or line count…" autocomplete="off"><label class="sr-only" for="verse-group">Guide family</label><select id="verse-group"></select><p id="verse-count" class="small muted" role="status"></p></details>
     <label for="verse-choice">Choose a structure</label>
     <div class="verse-picker"><select id="verse-choice"></select><button id="verse-another" class="text-button">Suggest another</button></div>
-    <div id="verse-description" aria-live="polite" aria-atomic="true"><p id="verse-shape" class="small muted"></p><p id="verse-explanation"></p><p id="verse-fit" class="small muted"></p></div>
+    <div id="verse-panel"><div id="verse-description" aria-live="polite" aria-atomic="true"><p id="verse-kind" class="small muted"></p><p id="verse-shape" class="small muted"></p><p id="verse-explanation"></p><p id="verse-fit" class="small muted"></p></div>
     <div class="verse-outline"><h3>A gentle way to try it</h3><ol id="verse-outline"></ol><p id="verse-tip" class="small muted"></p></div>
-    <label class="checkbox-row"><input id="verse-auto" type="checkbox">Suggest a structure with new prompts</label>
-    <p class="small muted verse-note">Your guide is saved with this piece. Changing it never changes your text.</p>
     <a id="verse-source" class="text-button small" href="https://poets.org/glossary" target="_blank" rel="noopener noreferrer">About this form · read online</a>
+    </div><p class="small muted verse-note">Each new prompt suggests a guide. Your choice stays with this piece; “No structure” skips it for this piece.</p>
     <div class="button-row verse-actions"><button id="verse-apply" class="primary">Use this structure</button><button id="verse-off" class="secondary">No structure</button></div>
   </dialog>
+  <dialog id="collection-dialog" aria-labelledby="collection-heading"><div class="dialog-heading"><h2 id="collection-heading"></h2><button class="icon-button close-dialog" aria-label="Close collection"><svg><use href="#i-close"/></svg></button></div><p id="collection-description" class="small muted"></p><p id="collection-thread" class="collection-thread"></p><p id="collection-progress" class="small muted" role="status"></p><div class="button-row"><button id="collection-continue" class="primary">Write the next piece</button><button id="collection-read" class="secondary">Read together</button></div><p class="small muted">Go in order or follow a detail that interests you. A few lines count.</p><div id="collection-prompts" class="ruled-list"></div></dialog>
+  <dialog id="collection-reader" aria-labelledby="reader-heading"><div class="dialog-heading"><h2 id="reader-heading"></h2><button class="icon-button close-dialog" aria-label="Close collected writing"><svg><use href="#i-close"/></svg></button></div><p id="reader-count" class="small muted"></p><button id="collection-export" class="secondary">Export this collection</button><div id="collected-pieces"></div></dialog>
   <dialog id="settings-dialog"><div class="dialog-heading"><h2>Make yourself at home</h2><button class="icon-button close-dialog" aria-label="Close settings"><svg><use href="#i-close"/></svg></button></div>
     <div class="setting-row"><label for="theme">Appearance</label><select id="theme"><option value="light">Paper</option><option value="dark">Night</option><option value="system">Match device</option></select></div>
     <div class="setting-row"><label for="timer-minutes">Writing timer</label><select id="timer-minutes"><option value="0">No timer</option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option></select></div>
@@ -77,7 +82,7 @@
     <details class="settings-section"><summary>Your practice</summary><p id="practice-summary" class="small"></p><p class="small muted">A missed day does not take anything away from what you have written.</p></details>
     <p class="small muted">Poetry Reset · A small invitation to write.</p>
   </dialog>
-  <dialog id="finish-dialog"><div class="dialog-heading"><h2>You made something.</h2><button class="icon-button close-dialog" aria-label="Close writing saved"><svg><use href="#i-close"/></svg></button></div><p>Your writing is in your notebook.</p><div class="followup"><span id="craft-focus" class="small muted"></span><p id="followup-text"></p></div><div class="button-column"><button id="keep-writing" class="primary">Keep working on this</button><button id="next-session" class="secondary">A new beginning</button><button id="view-notebook" class="text-button">Go to notebook</button></div></dialog>
+  <dialog id="finish-dialog"><div class="dialog-heading"><h2>You made something.</h2><button class="icon-button close-dialog" aria-label="Close writing saved"><svg><use href="#i-close"/></svg></button></div><p>Your writing is in your notebook.</p><div class="followup"><span id="craft-focus" class="small muted"></span><p id="followup-text"></p></div><div class="button-column"><button id="keep-writing" class="primary">Keep working on this</button><button id="continue-collection" class="secondary" hidden>Continue this collection</button><button id="next-session" class="secondary">A new beginning</button><button id="view-notebook" class="text-button">Go to notebook</button></div></dialog>
   <dialog id="generator-dialog"><div class="dialog-heading"><h2>Make a new prompt</h2><button class="icon-button close-dialog" aria-label="Close generator"><svg><use href="#i-close"/></svg></button></div>
     <p id="instant-message" class="small muted">A fresh beginning, ready offline.</p>
     <div id="generation-result" hidden><p id="result-text" class="result-text"></p><button id="use-generated" class="primary">Write from this</button></div>

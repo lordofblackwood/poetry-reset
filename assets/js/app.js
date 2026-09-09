@@ -2,18 +2,20 @@ import { PROMPTS, PROMPT_BY_ID, CATEGORIES, choosePrompt } from './prompts.js';
 import { openNotebook, readAll, getSetting, setSetting, saveEntry, migrateLegacy, uid, wordCount, parseBackup, importEntries } from './storage.js';
 import { LocalGenerator, MODEL_INFO, generationMessages, cleanGenerated } from './generation.js';
 import { composePrompt } from './composer.js';
-import { VERSE_STRUCTURES, VERSE_BY_ID, normalizeVerse, suggestVerse } from './verse.js';
+import { VERSE_STRUCTURES, VERSE_BY_ID, VERSE_GROUPS, normalizeVerse, suggestVerse, filterVerse } from './verse.js';
+import { COLLECTIONS, COLLECTION_BY_ID, CONNECTED_PROMPTS, CONNECTED_BY_ID, collectionFor, collectionPieces, nextCollectionPrompt, collectionText } from './collections.js';
 
 const $ = id => document.getElementById(id);
 const writing = $('writing');
 $('main').inert = true;
 document.querySelector('.bottom-nav').inert = true;
 $('settings-open').disabled = true;
-const defaults = { theme: 'light', minutes: 0, category: 'all', seen: [], recent: [], favorites: [], generated: [], model: 'balanced', verseGuidance: false, lastVerse: null };
+const defaults = { theme: 'light', minutes: 0, category: 'all', seen: [], recent: [], favorites: [], generated: [], model: 'balanced', verseHistory: [], lastVerse: null };
 let prefs = { ...defaults }, db, active, collection = 'all', libraryLimit = 12, dirty = false;
 let saveQueue = Promise.resolve(), transitioning = false, toastTimeout, installEvent, registration;
 let timerEnd = 0, timerInterval, lastGenerated, batchRunning = false, generationStage = '', generationRun = 0;
 let versePreview, verseTried = [];
+let selectedCollection;
 const generator = new LocalGenerator(renderGeneration);
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
@@ -46,12 +48,16 @@ async function persistPrefs() {
   catch { storageWarning('Browser storage is full or unavailable. Back up your writing in Settings.'); }
 }
 function newEntry(prompt) {
-  const verseStructure = prefs.verseGuidance ? suggestVerse(prompt, [prefs.lastVerse]).id : null;
-  if (verseStructure) prefs.lastVerse = verseStructure;
+  const verseStructure = suggestVerse(prompt, prefs.verseHistory).id;
+  rememberVerse(verseStructure);
   return { id: uid(), prompt, verseStructure, text: '', status: 'draft', revision: 0, date: Date.now(), updatedAt: Date.now() };
 }
-function allPrompts() { return [...PROMPTS, ...prefs.generated]; }
-function findPrompt(id) { return PROMPT_BY_ID.get(id) || prefs.generated.find(p => p.id === id); }
+function rememberVerse(id) {
+  prefs.lastVerse = id;
+  prefs.verseHistory = [...prefs.verseHistory.filter(previous => previous !== id), id].slice(-VERSE_STRUCTURES.length);
+}
+function allPrompts() { return [...PROMPTS, ...CONNECTED_PROMPTS, ...prefs.generated.filter(p => !CONNECTED_BY_ID.has(p.id))]; }
+function findPrompt(id) { return PROMPT_BY_ID.get(id) || CONNECTED_BY_ID.get(id) || prefs.generated.find(p => p.id === id); }
 function markSeen(prompt) {
   if (!prefs.seen.includes(prompt.id)) prefs.seen.push(prompt.id);
   prefs.recent = [...prefs.recent, prompt.id].slice(-30);
@@ -65,6 +71,9 @@ function renderEditor() {
   $('favorite-current').setAttribute('aria-pressed', String(prefs.favorites.includes(active.prompt.id)));
   $('favorite-current').setAttribute('aria-label', prefs.favorites.includes(active.prompt.id) ? 'Unsave prompt' : 'Save prompt');
   $('finish').disabled = !active.text.trim();
+  const series = collectionFor(active.prompt);
+  $('piece-collection').hidden = !series;
+  $('piece-collection').textContent = series ? `${series.title} · ${CONNECTED_BY_ID.get(active.prompt.id).part} of ${series.prompts.length}` : '';
   renderVerseGuide();
 }
 function renderVerseGuide() {
@@ -78,25 +87,43 @@ function renderVersePreview() {
   const form = VERSE_BY_ID.get(versePreview);
   $('verse-choice').value = form.id;
   $('verse-shape').textContent = form.shape;
+  $('verse-kind').textContent = `${VERSE_GROUPS[form.group]} · ${form.kind}`;
   $('verse-explanation').textContent = form.explanation;
   $('verse-fit').textContent = form.why;
   $('verse-outline').replaceChildren(...form.outline.map(line => node('li', line)));
   $('verse-tip').textContent = form.tip;
-  $('verse-source').href = `https://poets.org/glossary${form.source ? '/' + form.source : ''}`;
+  $('verse-source').hidden = !form.source;
+  if (form.source) $('verse-source').href = form.source; else $('verse-source').removeAttribute('href');
   $('verse-apply').textContent = active.verseStructure === form.id ? 'Keep this structure' : 'Use this structure';
 }
+function renderVerseChoices() {
+  const forms = filterVerse($('verse-search').value, $('verse-group').value);
+  $('verse-choice').replaceChildren();
+  for (const [key, label] of Object.entries(VERSE_GROUPS)) {
+    const matching = forms.filter(form => form.group === key).sort((a, b) => a.name.localeCompare(b.name));
+    if (!matching.length) continue;
+    const group = node('optgroup'); group.label = label;
+    for (const form of matching) { const option = node('option', form.name); option.value = form.id; group.append(option); }
+    $('verse-choice').append(group);
+  }
+  $('verse-count').textContent = forms.length ? `${forms.length} of ${VERSE_STRUCTURES.length} guides` : 'No matching guides. Try another word or family.';
+  $('verse-choice').disabled = !forms.length; $('verse-apply').disabled = !forms.length;
+  $('verse-panel').hidden = !forms.length;
+  if (!forms.length) return;
+  if (!forms.some(form => form.id === versePreview)) versePreview = forms[0].id;
+  renderVersePreview();
+}
 function openVerseGuide() {
-  versePreview = normalizeVerse(active.verseStructure) || suggestVerse(active.prompt, [prefs.lastVerse]).id;
+  versePreview = normalizeVerse(active.verseStructure) || suggestVerse(active.prompt, prefs.verseHistory).id;
   verseTried = [versePreview];
-  $('verse-auto').checked = prefs.verseGuidance;
-  renderVersePreview(); openDialog('verse-dialog');
+  $('verse-search').value = ''; $('verse-group').value = 'all'; $('verse-browser').open = false;
+  renderVerseChoices(); openDialog('verse-dialog');
 }
 async function applyVerse(id) {
   await transition(async () => {
     active.verseStructure = normalizeVerse(id); dirty = true;
     await queueSave();
-    prefs.verseGuidance = Boolean(id && $('verse-auto').checked);
-    if (id) prefs.lastVerse = id;
+    if (id) rememberVerse(id);
     await persistPrefs(); renderVerseGuide(); $('verse-dialog').close();
     toast(id ? `${VERSE_BY_ID.get(id).name} guide saved with this piece.` : 'Verse guidance off. Your words are still yours.');
   });
@@ -134,10 +161,11 @@ async function transition(action) {
   catch (error) { showError(error); }
   finally { transitioning = false; writing.readOnly = false; }
 }
-async function switchPrompt(prompt) {
+async function switchPrompt(prompt, resume = false) {
   await transition(async () => {
     const kept = active?.text.trim();
-    stopTimer(); active = newEntry(prompt); dirty = true;
+    const existing = resume ? (await entriesNow()).filter(entry => entry.prompt.id === prompt.id).sort((a, b) => b.updatedAt - a.updatedAt)[0] : null;
+    stopTimer(); active = existing || newEntry(prompt); dirty = !existing;
     renderEditor(); markSeen(prompt); await queueSave();
     if (db) await setSetting(db, 'active-entry', active.id);
     closeDialogs(); location.hash = 'write'; renderPage(); window.scrollTo(0, 0);
@@ -149,7 +177,7 @@ function toggleFavorite(prompt) {
   const index = prefs.favorites.indexOf(prompt.id);
   if (index < 0) {
     prefs.favorites.push(prompt.id);
-    if (!PROMPT_BY_ID.has(prompt.id) && !prefs.generated.some(p => p.id === prompt.id)) prefs.generated.push(prompt);
+    if (!PROMPT_BY_ID.has(prompt.id) && !CONNECTED_BY_ID.has(prompt.id) && !prefs.generated.some(p => p.id === prompt.id)) prefs.generated.push(prompt);
   } else prefs.favorites.splice(index, 1);
   persistPrefs(); renderFavorites();
   toast(index < 0 ? 'Prompt saved. Find it in Prompts → Saved.' : 'Prompt removed from Saved.');
@@ -183,8 +211,10 @@ async function renderNotebook() {
   try {
     const all = await entriesNow();
     const filter = $('notebook-filter').value, query = $('notebook-search').value.toLowerCase();
-    const entries = all.filter(e => (filter === 'all' || e.status === filter) && `${e.text} ${e.prompt.text}`.toLowerCase().includes(query)).sort((a, b) => b.updatedAt - a.updatedAt);
-    $('notebook-count').textContent = `${all.length} ${all.length === 1 ? 'piece' : 'pieces'} · ${all.reduce((sum, e) => sum + wordCount(e.text), 0).toLocaleString()} words`;
+    const seriesId = $('notebook-collection').value;
+    const entries = all.filter(e => (seriesId === 'all' || collectionFor(e.prompt)?.id === seriesId) && (filter === 'all' || e.status === filter) && `${e.text} ${e.prompt.text}`.toLowerCase().includes(query)).sort((a, b) => seriesId === 'all' ? b.updatedAt - a.updatedAt : CONNECTED_BY_ID.get(a.prompt.id).part - CONNECTED_BY_ID.get(b.prompt.id).part || a.date - b.date);
+    $('read-collection').hidden = seriesId === 'all';
+    $('notebook-count').textContent = `${entries.length} ${entries.length === 1 ? 'piece' : 'pieces'} · ${entries.reduce((sum, e) => sum + wordCount(e.text), 0).toLocaleString()} words`;
     const list = $('entries'); list.replaceChildren();
     if (!entries.length) list.append(node('p', query ? 'No writing matches those words.' : 'Your notebook starts with a few words. Drafts and finished pieces will be here when you return.', 'empty'));
     for (const entry of entries) {
@@ -193,6 +223,8 @@ async function renderNotebook() {
       const meta = node('span', undefined, 'entry-meta');
       meta.append(node('span', dateLabel(entry.date)), node('span', entry.status === 'complete' ? 'Finished' : 'Draft'));
       button.append(meta, node('p', entry.text.length > 220 ? entry.text.slice(0, 220) + '…' : entry.text), node('span', entry.prompt.text.slice(0, 120), 'entry-prompt'));
+      const series = collectionFor(entry.prompt);
+      if (series) button.append(node('span', `${series.title} · ${CONNECTED_BY_ID.get(entry.prompt.id).part}`, 'small muted entry-series'));
       button.addEventListener('click', () => transition(async () => {
         active = entry; dirty = false; renderEditor(); stopTimer();
         if (db) await setSetting(db, 'active-entry', active.id);
@@ -203,6 +235,21 @@ async function renderNotebook() {
   } catch (error) { showError(error); }
 }
 function renderLibrary() {
+  const connected = collection === 'connected';
+  $('standalone-controls').hidden = connected; $('connected-open').hidden = connected;
+  if (connected) {
+    $('library-count').textContent = '48 connected invitations · 3 possible larger works';
+    $('more-prompts').hidden = true;
+    const list = $('prompt-list'); list.replaceChildren();
+    for (const series of COLLECTIONS) {
+      const card = node('article', undefined, 'collection-card');
+      card.append(node('p', series.kind, 'small muted'), node('h2', series.title), node('p', series.description));
+      const button = node('button', 'Explore this collection', 'text-button');
+      button.setAttribute('aria-label', `Explore ${series.title}`);
+      button.addEventListener('click', () => openCollection(series.id)); card.append(button); list.append(card);
+    }
+    return;
+  }
   let prompts = allPrompts().filter(p => prefs.category === 'all' || p.category === prefs.category);
   if (collection === 'favorites') prompts = prompts.filter(p => prefs.favorites.includes(p.id));
   if (collection === 'generated') prompts = prompts.filter(p => p.source === 'generated');
@@ -212,8 +259,9 @@ function renderLibrary() {
   for (const prompt of prompts.slice(0, libraryLimit)) {
     const row = node('article', undefined, 'prompt-row'); row.append(node('p', prompt.text));
     const footer = node('div', undefined, 'prompt-row-footer');
-    footer.append(node('span', prompt.skill || 'A new invitation', 'small muted'));
-    const use = node('button', 'Write', 'text-button'); use.addEventListener('click', () => switchPrompt(prompt));
+    const series = collectionFor(prompt);
+    footer.append(node('span', series ? `${series.title} · ${CONNECTED_BY_ID.get(prompt.id).part}` : prompt.skill || 'A new invitation', 'small muted'));
+    const use = node('button', 'Write', 'text-button'); use.addEventListener('click', () => switchPrompt(prompt, Boolean(series)));
     const save = node('button', undefined, 'icon-button');
     const liked = prefs.favorites.includes(prompt.id);
     save.setAttribute('aria-label', liked ? 'Unsave this prompt' : 'Save this prompt'); save.setAttribute('aria-pressed', String(liked));
@@ -221,6 +269,54 @@ function renderLibrary() {
     footer.append(use, save); row.append(footer); list.append(row);
   }
   $('more-prompts').hidden = libraryLimit >= prompts.length;
+}
+async function openCollection(id) {
+  try {
+    await flush();
+    const series = COLLECTION_BY_ID.get(id); if (!series) return;
+    const entries = await entriesNow(), pieces = collectionPieces(entries, id);
+    selectedCollection = id;
+    $('collection-heading').textContent = series.title;
+    $('collection-description').textContent = series.description;
+    $('collection-thread').textContent = series.thread;
+    const written = new Set(pieces.map(e => e.prompt.id));
+    $('collection-progress').textContent = `${written.size} of ${series.prompts.length} invitations have a piece · ${pieces.reduce((sum, e) => sum + wordCount(e.text), 0)} words gathered`;
+    const next = nextCollectionPrompt(id, entries);
+    $('collection-continue').disabled = !next;
+    $('collection-continue').textContent = next ? written.size ? 'Write the next piece' : 'Begin this collection' : 'Every invitation has a piece';
+    $('collection-read').disabled = !pieces.length;
+    const list = $('collection-prompts'); list.replaceChildren();
+    for (const prompt of series.prompts) {
+      const row = node('article', undefined, 'prompt-row');
+      row.append(node('h3', `${prompt.part}. ${prompt.title}`), node('p', prompt.text));
+      const use = node('button', written.has(prompt.id) ? 'Reopen your piece' : 'Write this piece', 'text-button');
+      use.setAttribute('aria-label', `${written.has(prompt.id) ? 'Reopen' : 'Write'} ${prompt.title}`);
+      use.addEventListener('click', () => switchPrompt(prompt, true)); row.append(use); list.append(row);
+    }
+    closeDialogs(); openDialog('collection-dialog'); $('collection-dialog').scrollTop = 0;
+  } catch (error) { showError(error); }
+}
+async function readCollection(id) {
+  try {
+    await flush();
+    const series = COLLECTION_BY_ID.get(id); if (!series) return;
+    selectedCollection = id;
+    const pieces = collectionPieces(await entriesNow(), id);
+    $('reader-heading').textContent = series.title;
+    $('reader-count').textContent = `${pieces.length} ${pieces.length === 1 ? 'piece' : 'pieces'} · in collection order`;
+    $('collection-export').disabled = !pieces.length;
+    const list = $('collected-pieces'); list.replaceChildren();
+    if (!pieces.length) list.append(node('p', 'Your pieces will gather here as you write.', 'empty'));
+    for (const entry of pieces) {
+      const prompt = CONNECTED_BY_ID.get(entry.prompt.id), section = node('article', undefined, 'collected-piece');
+      section.append(node('h3', `${prompt.part}. ${prompt.title}`), node('p', entry.text, 'collected-text')); list.append(section);
+    }
+    closeDialogs(); openDialog('collection-reader'); $('collection-reader').scrollTop = 0;
+  } catch (error) { showError(error); }
+}
+async function continueCollection(id) {
+  try { await flush(); const next = nextCollectionPrompt(id, await entriesNow()); if (next) await switchPrompt(next, true); else await readCollection(id); }
+  catch (error) { showError(error); }
 }
 function applyTheme() {
   const theme = prefs.theme === 'system' ? (systemTheme.matches ? 'dark' : 'light') : prefs.theme;
@@ -251,6 +347,7 @@ async function finishWriting() {
     active.status = 'complete'; dirty = true; await queueSave(); stopTimer();
     $('craft-focus').textContent = active.prompt.skill ? `A little further · ${active.prompt.skill}` : 'A little further';
     $('followup-text').textContent = active.prompt.followup || 'Choose one line worth keeping. Try giving it a different ending.';
+    $('continue-collection').hidden = !collectionFor(active.prompt);
     openDialog('finish-dialog');
   });
 }
@@ -292,7 +389,7 @@ async function restoreFile(file) {
     prefs.recent = [...(restoredPrefs.recent || []), ...prefs.recent].slice(-30);
     if (restoredPrefs.theme) prefs.theme = restoredPrefs.theme;
     if (restoredPrefs.minutes !== undefined) prefs.minutes = restoredPrefs.minutes;
-    if (restoredPrefs.verseGuidance !== undefined) prefs.verseGuidance = restoredPrefs.verseGuidance;
+    if (restoredPrefs.verseHistory) prefs.verseHistory = [...new Set([...prefs.verseHistory, ...restoredPrefs.verseHistory])].slice(-VERSE_STRUCTURES.length);
     if (parsed.legacy?.length) {
       const sources = (await getSetting(db, 'legacy-sources')) || [];
       const existing = new Set(sources.map(source => JSON.stringify(source)));
@@ -410,7 +507,7 @@ async function setupPWA() {
       worker?.addEventListener('statechange', () => { if (worker.state === 'installed') check(); });
     });
     await navigator.serviceWorker.ready;
-    $('offline-status').textContent = 'Ready offline · all 144 prompts and your notebook.';
+    $('offline-status').textContent = `Ready offline · ${PROMPTS.length + CONNECTED_PROMPTS.length} prompts, ${VERSE_STRUCTURES.length} guides and your notebook.`;
   } catch { $('offline-status').textContent = 'Offline setup did not finish. Reopen once online to try again.'; }
 }
 let updating = false;
@@ -448,10 +545,28 @@ $('verse-choice').addEventListener('change', event => {
 });
 $('verse-another').addEventListener('click', () => {
   versePreview = suggestVerse(active.prompt, verseTried).id;
-  verseTried.push(versePreview); renderVersePreview();
+  verseTried.push(versePreview); $('verse-search').value = ''; $('verse-group').value = 'all'; renderVerseChoices();
 });
+$('verse-search').addEventListener('input', renderVerseChoices);
+$('verse-group').addEventListener('change', renderVerseChoices);
 $('verse-apply').addEventListener('click', () => applyVerse(versePreview));
 $('verse-off').addEventListener('click', () => applyVerse(null));
+$('connected-open').addEventListener('click', () => {
+  collection = 'connected';
+  document.querySelectorAll('[data-collection]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.collection === collection)));
+  renderLibrary();
+});
+$('piece-collection').addEventListener('click', () => openCollection(collectionFor(active.prompt)?.id));
+$('collection-continue').addEventListener('click', () => continueCollection(selectedCollection));
+$('collection-read').addEventListener('click', () => readCollection(selectedCollection));
+$('read-collection').addEventListener('click', () => readCollection($('notebook-collection').value));
+$('continue-collection').addEventListener('click', () => continueCollection(collectionFor(active.prompt)?.id));
+$('collection-export').addEventListener('click', async () => {
+  try {
+    await flush();
+    download(`poetry-reset-${selectedCollection}.txt`, collectionText(selectedCollection, await entriesNow()), 'text/plain');
+  } catch (error) { showError(error); }
+});
 writing.addEventListener('input', () => {
   active.text = writing.value; dirty = true;
   $('word-count').textContent = `${wordCount(active.text)} words`;
@@ -475,6 +590,7 @@ systemTheme.addEventListener('change', applyTheme);
 $('timer-minutes').addEventListener('change', event => { prefs.minutes = Number(event.target.value); stopTimer(); persistPrefs(); });
 $('timer-toggle').addEventListener('click', startTimer); $('timer-stop').addEventListener('click', stopTimer);
 $('notebook-filter').addEventListener('change', renderNotebook); $('notebook-search').addEventListener('input', renderNotebook);
+$('notebook-collection').addEventListener('change', renderNotebook);
 $('category').addEventListener('change', event => { prefs.category = event.target.value; libraryLimit = 12; persistPrefs(); renderLibrary(); });
 $('pick-category').addEventListener('click', () => another());
 document.querySelectorAll('[data-collection]').forEach(button => button.addEventListener('click', () => {
@@ -516,12 +632,13 @@ async function init() {
     const savedPrefs = await getSetting(db, 'preferences');
     if (savedPrefs && typeof savedPrefs === 'object') {
       prefs = { ...defaults, ...savedPrefs };
-      for (const key of ['seen', 'recent', 'favorites', 'generated']) if (!Array.isArray(prefs[key])) prefs[key] = [];
+      for (const key of ['seen', 'recent', 'favorites', 'generated', 'verseHistory']) if (!Array.isArray(prefs[key])) prefs[key] = [];
       if (!(prefs.category in CATEGORIES)) prefs.category = 'all';
       if (!['light', 'dark', 'system'].includes(prefs.theme)) prefs.theme = 'light';
       if (!(prefs.model in MODEL_INFO)) prefs.model = 'balanced';
-      prefs.verseGuidance = prefs.verseGuidance === true;
       prefs.lastVerse = normalizeVerse(prefs.lastVerse);
+      prefs.verseHistory = prefs.verseHistory.map(normalizeVerse).filter(Boolean).slice(-VERSE_STRUCTURES.length);
+      if (!prefs.verseHistory.length && prefs.lastVerse) prefs.verseHistory = [prefs.lastVerse];
     }
     const entries = await readAll(db), activeId = await getSetting(db, 'active-entry');
     active = entries.find(e => e.id === activeId) || newEntry(PROMPTS[0]);
@@ -532,8 +649,11 @@ async function init() {
   }
   applyTheme(); $('theme').value = prefs.theme; $('timer-minutes').value = String(prefs.minutes);
   $('category').value = prefs.category; $('model-choice').value = prefs.model;
-  for (const form of VERSE_STRUCTURES) {
-    const option = node('option', form.name); option.value = form.id; $('verse-choice').append(option);
+  for (const [id, label] of Object.entries(VERSE_GROUPS)) {
+    const option = node('option', label); option.value = id; $('verse-group').append(option);
+  }
+  for (const series of COLLECTIONS) {
+    const option = node('option', series.title); option.value = series.id; $('notebook-collection').append(option);
   }
   setTimerPreference(); updateModelDescription(); markSeen(active.prompt); renderEditor();
   writing.disabled = false; $('main').inert = false; document.querySelector('.bottom-nav').inert = false;
