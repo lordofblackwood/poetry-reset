@@ -24,3 +24,10 @@
 #line-choice { display:block; width:100%; margin:.5rem 0 1.25rem; }
 #line-version { margin-bottom:0; }
 #writing { padding-top:.5rem; }
+
+#workshop { padding:0 0 .65rem; margin-bottom:.7rem; }
+#workshop summary { width:fit-content; color:var(--accent); font-size:.92rem; }
+#workshop-question { margin:.2rem 0 .65rem; font:1.16rem/1.48 var(--serif); overflow-wrap:anywhere; }
+.workshop-controls { display:flex; align-items:end; flex-wrap:wrap; gap:.4rem .85rem; }
+.workshop-controls label { min-width:0; flex:1 1 9rem; color:var(--muted); }
+.workshop-controls select { display:block; width:100%; margin-top:.2rem; }

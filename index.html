@@ -36,6 +36,19 @@
       <details id="prompt-reference" hidden><summary>Original prompt</summary><p id="current-prompt"></p><button id="favorite-current" class="text-button" aria-pressed="false">Bookmark prompt</button></details>
       <label class="field-heading" for="notes">Working notes</label>
       <textarea id="notes" class="note-field" rows="3" placeholder="A detail you remember, a phrase you heard, a possible title…" spellcheck="true" disabled></textarea>
+      <details id="workshop" open>
+        <summary>Writing prompt</summary>
+        <p id="workshop-question"></p>
+        <div class="workshop-controls">
+          <label id="workshop-source-label" hidden>Work from<select id="workshop-source"></select></label>
+          <label id="workshop-focus-label" hidden>Help me<select id="workshop-focus">
+            <option value="develop">Develop the idea</option>
+            <option value="continue">Find the next line</option>
+            <option value="revise">Revise this line</option>
+          </select></label>
+          <button id="workshop-another" class="text-button" type="button">Another question</button>
+        </div>
+      </details>
       <div class="draft-heading"><label class="field-heading" for="writing">Draft</label><button id="work-line" class="text-button" disabled>Work on a line</button></div>
       <div class="gentle-row"><button id="verse-open" class="text-button quiet" aria-label="Choose an optional verse structure" aria-haspopup="dialog" aria-controls="verse-dialog">Verse guide</button><button id="timer-toggle" class="text-button quiet" hidden>Start 2 min</button></div>
       <p id="verse-cue" class="small muted verse-cue" hidden></p>

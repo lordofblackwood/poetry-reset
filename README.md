@@ -6,6 +6,8 @@ An offline poetry notebook for collecting your own material and developing it in
 
 Open a page for an idea, a scrap of dialogue, or a few lines. **Working notes** and **Draft** both save on this device. **Work on a line** lets you choose one of your own lines, edit it, and add it to the draft. When you replace a draft line, its earlier wording stays in your notes. **New poem** starts a separate page. Notes-only ideas are searchable in **Notebook** and included in backups and text exports.
 
+**Writing prompt** opens beside the draft. A blank page starts with a question about the writer’s own experience. With notes or a draft, choose a line and ask to develop the idea, find the next line, or revise it. Questions use details in that line and can connect it to earlier lines. They work offline. **Another question** changes the suggestion without changing the poem.
+
 **Finish writing** marks the poem finished. You can reopen it and keep editing. The verse guide is optional. For the original prompt library, open **Settings → Browse prompt library**.
 
 The library includes six collections of 24 prompts: wonder, play, scene, voice, choice, and gentler starts. It offers unseen prompts before repeats, varies categories, and uses saved prompts as a modest preference signal. The invitations favor concrete situations, surprise, and open choices. They do not assume that writing more about something painful means that subject helped.

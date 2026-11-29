@@ -28,7 +28,7 @@ test('installed shell serves a cold offline navigation and modules at a project 
   const initialCalls=h.networkCalls;h.offline=true;
   assert.equal(await (await h.fetch('./?launch=home')).text(),'APP SHELL');
   assert.ok(await h.fetch('assets/js/prompts.js?version=latest','cors'));
-  for (const file of ['verse.js', 'verse-catalog.js', 'collections.js']) assert.ok(await h.fetch('assets/js/' + file, 'cors'));
+  for (const file of ['workshop.js', 'verse.js', 'verse-catalog.js', 'collections.js']) assert.ok(await h.fetch('assets/js/' + file, 'cors'));
   assert.equal(h.networkCalls,initialCalls);assert.ok(h.claimed);assert.equal(h.skipped,false);
   h.callbacks.message({data:{type:'SKIP_WAITING'}});assert.equal(h.skipped,true);
 });

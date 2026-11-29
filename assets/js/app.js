@@ -1,3 +1,4 @@
+import { pieceLines, workshopQuestions } from './workshop.js';
 import { PROMPTS, PROMPT_BY_ID, CATEGORIES, choosePrompt } from './prompts.js';
 import { openNotebook, readAll, getSetting, setSetting, saveEntry, migrateLegacy, uid, wordCount, parseBackup, importEntries } from './storage.js';
 import { LocalGenerator, MODEL_INFO, generationMessages, cleanGenerated } from './generation.js';
@@ -20,6 +21,37 @@ let saveQueue = Promise.resolve(), transitioning = false, toastTimeout, installE
 let timerEnd = 0, timerInterval, lastGenerated, batchRunning = false, generationStage = '', generationRun = 0;
 let versePreview, verseTried = [];
 let selectedCollection;
+let workshopLine = '', workshopIndex = 0, workshopContext = null, workshopTimer;
+function renderWorkshop() {
+  clearTimeout(workshopTimer);
+  const lines = pieceLines(notes.value, writing.value);
+  const source = $('workshop-source');
+  source.replaceChildren(...lines.map(line => {
+    const option = node('option', line.label + ' · ' + line.text.slice(0, 80));
+    option.value = line.key;
+    return option;
+  }));
+  const line = lines.find(item => item.key === workshopLine) || lines.at(-1);
+  if (line) source.value = line.key;
+  const context = JSON.stringify([line?.key, line?.text, $('workshop-focus').value]);
+  if (context !== workshopContext) workshopIndex = 0;
+  workshopContext = context;
+  $('workshop-source-label').hidden = !line;
+  $('workshop-focus-label').hidden = !line;
+  const questions = workshopQuestions(lines, line, $('workshop-focus').value);
+  $('workshop-question').textContent = questions[workshopIndex % questions.length];
+}
+$('workshop-another').addEventListener('click', () => { workshopIndex++; renderWorkshop(); });
+$('workshop-source').addEventListener('change', event => { workshopLine = event.target.value; renderWorkshop(); });
+$('workshop-focus').addEventListener('change', renderWorkshop);
+for (const field of [notes, writing]) {
+  field.addEventListener('change', renderWorkshop);
+  field.addEventListener('input', () => {
+    clearTimeout(workshopTimer);
+    workshopTimer = setTimeout(renderWorkshop, 700);
+  });
+}
+
 const generator = new LocalGenerator(renderGeneration);
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
@@ -74,6 +106,9 @@ function renderEditor() {
   $('prompt-reference').open = false;
   notes.value = active.notes || '';
   writing.value = active.text;
+  workshopLine = ''; workshopContext = null;
+  $('workshop-focus').value = 'develop';
+  renderWorkshop();
   $('work-line').disabled = !hasMaterial(active);
   $('word-count').textContent = `${wordCount(active.text)} words`;
   $('save-status').textContent = active.revision ? 'Saved on this device' : 'Your words stay on this device';
@@ -599,6 +634,7 @@ $('line-apply').addEventListener('click', () => {
     writing.value = appendLine(writing.value, version);
   }
   recordEdit();
+  renderWorkshop();
   $('line-dialog').close();
   writing.focus();
 });
