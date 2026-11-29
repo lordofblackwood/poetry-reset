@@ -1,10 +1,12 @@
 # Poetry Reset
 
-A small invitation to write: 144 original prompts, a private notebook, and optional local generation in an installable, mobile-first PWA.
+An offline poetry notebook for collecting your own material and developing it into poems.
 
 ## Writing
 
-Open the app and start with one prompt. **Another prompt** gives you a fresh beginning and keeps your previous draft in **Notebook**. Writing saves automatically on this device. **Finish writing** marks a piece finished and offers an optional craft follow-up; you can keep editing afterward.
+Open a page for an idea, a scrap of dialogue, or a few lines. **Working notes** and **Draft** both save on this device. **Work on a line** lets you choose one of your own lines, edit it, and add it to the draft. When you replace a draft line, its earlier wording stays in your notes. **New poem** starts a separate page. Notes-only ideas are searchable in **Notebook** and included in backups and text exports.
+
+**Finish writing** marks the poem finished. You can reopen it and keep editing. The verse guide is optional. For the original prompt library, open **Settings → Browse prompt library**.
 
 The library includes six collections of 24 prompts: wonder, play, scene, voice, choice, and gentler starts. It offers unseen prompts before repeats, varies categories, and uses saved prompts as a modest preference signal. The invitations favor concrete situations, surprise, and open choices. They do not assume that writing more about something painful means that subject helped.
 

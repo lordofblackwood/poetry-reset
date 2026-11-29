@@ -7,6 +7,10 @@ import { COLLECTIONS, COLLECTION_BY_ID, CONNECTED_PROMPTS, CONNECTED_BY_ID, coll
 
 const $ = id => document.getElementById(id);
 const writing = $('writing');
+const notes = $('notes');
+const personalPage = { id: 'personal-poem', source: 'personal', text: 'Untitled poem', category: 'all' };
+const hasMaterial = entry => Boolean(entry?.text.trim() || entry?.notes?.trim());
+const appendLine = (text, line) => text && !text.endsWith('\n') ? text + '\n' + line : text + line;
 $('main').inert = true;
 document.querySelector('.bottom-nav').inert = true;
 $('settings-open').disabled = true;
@@ -47,10 +51,10 @@ async function persistPrefs() {
   try { await setSetting(db, 'preferences', prefs); }
   catch { storageWarning('Browser storage is full or unavailable. Back up your writing in Settings.'); }
 }
-function newEntry(prompt) {
-  const verseStructure = suggestVerse(prompt, prefs.verseHistory).id;
-  rememberVerse(verseStructure);
-  return { id: uid(), prompt, verseStructure, text: '', status: 'draft', revision: 0, date: Date.now(), updatedAt: Date.now() };
+function newEntry(prompt = personalPage) {
+  const verseStructure = prompt.source === 'personal' ? null : suggestVerse(prompt, prefs.verseHistory).id;
+  if (verseStructure) rememberVerse(verseStructure);
+  return { id: uid(), prompt, verseStructure, text: '', notes: '', status: 'draft', revision: 0, date: Date.now(), updatedAt: Date.now() };
 }
 function rememberVerse(id) {
   prefs.lastVerse = id;
@@ -59,17 +63,21 @@ function rememberVerse(id) {
 function allPrompts() { return [...PROMPTS, ...CONNECTED_PROMPTS, ...prefs.generated.filter(p => !CONNECTED_BY_ID.has(p.id))]; }
 function findPrompt(id) { return PROMPT_BY_ID.get(id) || CONNECTED_BY_ID.get(id) || prefs.generated.find(p => p.id === id); }
 function markSeen(prompt) {
+  if (prompt.source === 'personal') return;
   if (!prefs.seen.includes(prompt.id)) prefs.seen.push(prompt.id);
   prefs.recent = [...prefs.recent, prompt.id].slice(-30);
   persistPrefs();
 }
 function renderEditor() {
   $('current-prompt').textContent = active.prompt.text;
+  $('prompt-reference').hidden = active.prompt.source === 'personal';
+  $('prompt-reference').open = false;
+  notes.value = active.notes || '';
   writing.value = active.text;
+  $('work-line').disabled = !hasMaterial(active);
   $('word-count').textContent = `${wordCount(active.text)} words`;
   $('save-status').textContent = active.revision ? 'Saved on this device' : 'Your words stay on this device';
-  $('favorite-current').setAttribute('aria-pressed', String(prefs.favorites.includes(active.prompt.id)));
-  $('favorite-current').setAttribute('aria-label', prefs.favorites.includes(active.prompt.id) ? 'Unsave prompt' : 'Save prompt');
+  renderBookmark();
   $('finish').disabled = !active.text.trim();
   const series = collectionFor(active.prompt);
   $('piece-collection').hidden = !series;
@@ -135,12 +143,12 @@ function queueSave() {
     if (!db) throw new Error('Your browser could not open storage. Copy or export your writing before leaving.');
     const id = active.id;
     const text = writing.value;
-    const snapshot = { ...active, text };
+    const snapshot = { ...active, text, notes: notes.value };
     const saved = await saveEntry(db, snapshot);
     if (active.id !== id) return;
     const latestText = writing.value;
-    active = { ...saved, text: latestText };
-    dirty = latestText !== text;
+    active = { ...saved, text: latestText, notes: notes.value };
+    dirty = latestText !== text || snapshot.notes !== notes.value;
     if (saved.id !== id) {
       toast('Another tab edited this piece. Both versions were kept.');
     }
@@ -156,17 +164,19 @@ function queueSave() {
 async function flush() { await queueSave(); if (dirty) await queueSave(); }
 async function transition(action) {
   if (transitioning) return;
-  transitioning = true; writing.readOnly = true;
+  transitioning = true; notes.readOnly = writing.readOnly = true;
   try { await flush(); await action(); }
   catch (error) { showError(error); }
-  finally { transitioning = false; writing.readOnly = false; }
+  finally { transitioning = false; notes.readOnly = writing.readOnly = false; }
 }
 async function switchPrompt(prompt, resume = false) {
   await transition(async () => {
-    const kept = active?.text.trim();
+    const kept = hasMaterial(active);
     const existing = resume ? (await entriesNow()).filter(entry => entry.prompt.id === prompt.id).sort((a, b) => b.updatedAt - a.updatedAt)[0] : null;
     stopTimer(); active = existing || newEntry(prompt); dirty = !existing;
-    renderEditor(); markSeen(prompt); await queueSave();
+    renderEditor();
+    $('prompt-reference').open = prompt.source !== 'personal';
+    markSeen(prompt); await queueSave();
     if (db) await setSetting(db, 'active-entry', active.id);
     closeDialogs(); location.hash = 'write'; renderPage(); window.scrollTo(0, 0);
     if (kept) toast('Your previous writing is in Notebook.');
@@ -182,10 +192,13 @@ function toggleFavorite(prompt) {
   persistPrefs(); renderFavorites();
   toast(index < 0 ? 'Prompt saved. Find it in Prompts → Saved.' : 'Prompt removed from Saved.');
 }
-function renderFavorites() {
+function renderBookmark() {
   const liked = prefs.favorites.includes(active.prompt.id);
   $('favorite-current').setAttribute('aria-pressed', String(liked));
-  $('favorite-current').setAttribute('aria-label', liked ? 'Unsave prompt' : 'Save prompt');
+  $('favorite-current').textContent = liked ? 'Remove bookmark' : 'Bookmark prompt';
+}
+function renderFavorites() {
+  renderBookmark();
   if (!$('prompts-page').hidden) renderLibrary();
 }
 function route() { return ['write', 'notebook', 'prompts'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'write'; }
@@ -201,18 +214,18 @@ async function renderPage() {
 function dateLabel(value) { return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(value); }
 async function entriesNow() {
   const entries = db ? await readAll(db) : [];
-  if (active?.text.trim()) {
+  if (hasMaterial(active)) {
     const index = entries.findIndex(e => e.id === active.id);
     if (index >= 0) entries[index] = { ...active, text: writing.value }; else entries.push({ ...active, text: writing.value });
   }
-  return entries.filter(e => e.text.trim());
+  return entries.filter(hasMaterial);
 }
 async function renderNotebook() {
   try {
     const all = await entriesNow();
     const filter = $('notebook-filter').value, query = $('notebook-search').value.toLowerCase();
     const seriesId = $('notebook-collection').value;
-    const entries = all.filter(e => (seriesId === 'all' || collectionFor(e.prompt)?.id === seriesId) && (filter === 'all' || e.status === filter) && `${e.text} ${e.prompt.text}`.toLowerCase().includes(query)).sort((a, b) => seriesId === 'all' ? b.updatedAt - a.updatedAt : CONNECTED_BY_ID.get(a.prompt.id).part - CONNECTED_BY_ID.get(b.prompt.id).part || a.date - b.date);
+    const entries = all.filter(e => (seriesId === 'all' || collectionFor(e.prompt)?.id === seriesId) && (filter === 'all' || e.status === filter) && `${e.text} ${e.notes || ''} ${e.prompt.source === 'personal' ? '' : e.prompt.text}`.toLowerCase().includes(query)).sort((a, b) => seriesId === 'all' ? b.updatedAt - a.updatedAt : CONNECTED_BY_ID.get(a.prompt.id).part - CONNECTED_BY_ID.get(b.prompt.id).part || a.date - b.date);
     $('read-collection').hidden = seriesId === 'all';
     $('notebook-count').textContent = `${entries.length} ${entries.length === 1 ? 'piece' : 'pieces'} · ${entries.reduce((sum, e) => sum + wordCount(e.text), 0).toLocaleString()} words`;
     const list = $('entries'); list.replaceChildren();
@@ -221,8 +234,10 @@ async function renderNotebook() {
       const row = node('article', undefined, 'entry-row');
       const button = node('button', undefined, 'entry-open');
       const meta = node('span', undefined, 'entry-meta');
-      meta.append(node('span', dateLabel(entry.date)), node('span', entry.status === 'complete' ? 'Finished' : 'Draft'));
-      button.append(meta, node('p', entry.text.length > 220 ? entry.text.slice(0, 220) + '…' : entry.text), node('span', entry.prompt.text.slice(0, 120), 'entry-prompt'));
+      meta.append(node('span', dateLabel(entry.date)), node('span', entry.status === 'complete' ? 'Finished' : entry.text.trim() ? 'Draft' : 'Idea'));
+      const preview = entry.text.trim() || entry.notes;
+      button.append(meta, node('p', preview.length > 220 ? preview.slice(0, 220) + '…' : preview));
+      if (entry.prompt.source !== 'personal') button.append(node('span', entry.prompt.text.slice(0, 120), 'entry-prompt'));
       const series = collectionFor(entry.prompt);
       if (series) button.append(node('span', `${series.title} · ${CONNECTED_BY_ID.get(entry.prompt.id).part}`, 'small muted entry-series'));
       button.addEventListener('click', () => transition(async () => {
@@ -345,6 +360,7 @@ async function finishWriting() {
   if (!writing.value.trim()) { writing.focus(); return; }
   await transition(async () => {
     active.status = 'complete'; dirty = true; await queueSave(); stopTimer();
+    $('finish-followup').hidden = active.prompt.source === 'personal';
     $('craft-focus').textContent = active.prompt.skill ? `A little further · ${active.prompt.skill}` : 'A little further';
     $('followup-text').textContent = active.prompt.followup || 'Choose one line worth keeping. Try giving it a different ending.';
     $('continue-collection').hidden = !collectionFor(active.prompt);
@@ -371,7 +387,7 @@ async function exportWritings() {
   try {
     const entries = (await entriesNow()).sort((a, b) => a.date - b.date);
     if (!entries.length) return toast('Your notebook is empty so far.');
-    download('poetry-reset-writings.txt', entries.map(e => `${dateLabel(e.date)} · ${e.status}\n${e.prompt.text}${VERSE_BY_ID.has(e.verseStructure) ? '\nVerse structure: ' + VERSE_BY_ID.get(e.verseStructure).name : ''}\n\n${e.text}`).join('\n\n———\n\n'), 'text/plain');
+    download('poetry-reset-writings.txt', entries.map(e => `${dateLabel(e.date)} · ${e.status}\n${e.prompt.source === 'personal' ? 'Poem' : e.prompt.text}${e.notes ? '\nWorking notes\n' + e.notes + '\n\nDraft' : ''}${VERSE_BY_ID.has(e.verseStructure) ? '\nVerse structure: ' + VERSE_BY_ID.get(e.verseStructure).name : ''}\n\n${e.text}`).join('\n\n———\n\n'), 'text/plain');
   } catch (error) { showError(error); }
 }
 async function restoreFile(file) {
@@ -536,8 +552,56 @@ $('persist-storage').addEventListener('click', async () => {
   } catch { $('storage-detail').textContent = 'Storage protection is unavailable here. Backups still work.'; }
 });
 
-$('another').addEventListener('click', () => another());
-$('gentle').addEventListener('click', () => another('gentle'));
+function startPoem() {
+  if (!hasMaterial(active) && active.prompt.source === 'personal') { notes.focus(); return; }
+  return switchPrompt(personalPage).then(() => notes.focus());
+}
+$('new-poem').addEventListener('click', startPoem);
+$('browse-prompts').addEventListener('click', closeDialogs);
+
+function previewLine() {
+  const option = $('line-choice').selectedOptions[0];
+  const fromDraft = option.dataset.source === 'draft';
+  $('line-version').value = option.textContent;
+  $('line-apply').textContent = fromDraft ? 'Replace in draft' : 'Add to draft';
+  $('line-hint').textContent = fromDraft ? 'The original line will stay in your working notes.' : 'This line will go at the end of your draft. Your note stays here.';
+  $('line-apply').disabled = fromDraft;
+}
+$('work-line').addEventListener('click', () => {
+  const choice = $('line-choice');
+  choice.replaceChildren();
+  for (const [source, field, label] of [['notes', notes, 'Working notes'], ['draft', writing, 'Draft']]) {
+    const group = node('optgroup'); group.label = label;
+    field.value.split('\n').forEach((line, index) => {
+      if (!line.trim()) return;
+      const option = node('option', line); option.value = String(index); option.dataset.source = source;
+      group.append(option);
+    });
+    if (group.children.length) choice.append(group);
+  }
+  if (choice.options.length) { previewLine(); openDialog('line-dialog'); }
+});
+$('line-choice').addEventListener('change', previewLine);
+$('line-version').addEventListener('input', () => {
+  const option = $('line-choice').selectedOptions[0];
+  const value = $('line-version').value;
+  $('line-apply').disabled = !value.trim() || (option.dataset.source === 'draft' && value === option.textContent);
+});
+$('line-apply').addEventListener('click', () => {
+  const option = $('line-choice').selectedOptions[0];
+  const version = $('line-version').value;
+  if (option.dataset.source === 'draft') {
+    const lines = writing.value.split('\n');
+    notes.value = appendLine(notes.value, lines[option.value]);
+    lines[option.value] = version;
+    writing.value = lines.join('\n');
+  } else {
+    writing.value = appendLine(writing.value, version);
+  }
+  recordEdit();
+  $('line-dialog').close();
+  writing.focus();
+});
 $('favorite-current').addEventListener('click', () => toggleFavorite(active.prompt));
 $('verse-open').addEventListener('click', openVerseGuide);
 $('verse-choice').addEventListener('change', event => {
@@ -567,15 +631,18 @@ $('collection-export').addEventListener('click', async () => {
     download(`poetry-reset-${selectedCollection}.txt`, collectionText(selectedCollection, await entriesNow()), 'text/plain');
   } catch (error) { showError(error); }
 });
-writing.addEventListener('input', () => {
-  active.text = writing.value; dirty = true;
+function recordEdit() {
+  active.text = writing.value; active.notes = notes.value; active.status = 'draft'; dirty = true;
+  $('work-line').disabled = !hasMaterial(active);
   $('word-count').textContent = `${wordCount(active.text)} words`;
   $('save-status').textContent = 'Saving…'; $('finish').disabled = !active.text.trim();
   queueSave();
-});
+}
+notes.addEventListener('input', recordEdit);
+writing.addEventListener('input', recordEdit);
 $('finish').addEventListener('click', finishWriting);
 $('keep-writing').addEventListener('click', () => { closeDialogs(); writing.focus(); });
-$('next-session').addEventListener('click', () => another());
+$('next-session').addEventListener('click', startPoem);
 $('view-notebook').addEventListener('click', () => { closeDialogs(); location.hash = 'notebook'; });
 $('settings-open').addEventListener('click', async () => {
   openDialog('settings-dialog');
@@ -619,11 +686,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) queue
 window.addEventListener('pagehide', () => { queueSave(); generator.stop(); });
 window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
 function keyboardLayout() {
-  const keyboard = document.activeElement === writing && window.visualViewport && window.visualViewport.height < window.innerHeight * .78;
+  const keyboard = [writing, notes].includes(document.activeElement) && window.visualViewport && window.visualViewport.height < window.innerHeight * .78;
   document.body.classList.toggle('keyboard-open', Boolean(keyboard));
 }
 window.visualViewport?.addEventListener('resize', keyboardLayout);
-writing.addEventListener('focus', keyboardLayout); writing.addEventListener('blur', () => document.body.classList.remove('keyboard-open'));
+for (const field of [writing, notes]) {
+  field.addEventListener('focus', keyboardLayout);
+  field.addEventListener('blur', () => document.body.classList.remove('keyboard-open'));
+}
 
 async function init() {
   try {
@@ -641,10 +711,10 @@ async function init() {
       if (!prefs.verseHistory.length && prefs.lastVerse) prefs.verseHistory = [prefs.lastVerse];
     }
     const entries = await readAll(db), activeId = await getSetting(db, 'active-entry');
-    active = entries.find(e => e.id === activeId) || newEntry(PROMPTS[0]);
+    active = entries.find(e => e.id === activeId) || newEntry();
     if (migrated) toast(`${migrated} earlier ${migrated === 1 ? 'piece' : 'pieces'} recovered in your notebook.`);
   } catch {
-    active = newEntry(PROMPTS[0]);
+    active = newEntry();
     storageWarning('Browser storage is unavailable. You can write here, but copy or export your words before leaving.');
   }
   applyTheme(); $('theme').value = prefs.theme; $('timer-minutes').value = String(prefs.minutes);
@@ -656,7 +726,7 @@ async function init() {
     const option = node('option', series.title); option.value = series.id; $('notebook-collection').append(option);
   }
   setTimerPreference(); updateModelDescription(); markSeen(active.prompt); renderEditor();
-  writing.disabled = false; $('main').inert = false; document.querySelector('.bottom-nav').inert = false;
+  notes.disabled = writing.disabled = false; $('main').inert = false; document.querySelector('.bottom-nav').inert = false;
   $('settings-open').disabled = false; await renderPage(); setupPWA();
 }
 init();

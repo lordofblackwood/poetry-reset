@@ -93,3 +93,18 @@ test('legacy history supports numeric dates and does not duplicate a matching dr
   const entries=legacyEntries({history:[{text:'Same words.',prompt:'Prompt',day:4,date:1234}],drafts:{4:'Same words.',5:'Other words.'}});
   assert.equal(entries.length,2); assert.equal(entries[0].date,1234);
 });
+
+test('notes-only ideas survive backups, distinct notes and concurrent edits', async () => {
+  const db = await openNotebook();
+  const idea = { ...entry(''), notes: 'The sugar tin on the top shelf.' };
+  const saved = await saveEntry(db, idea);
+  await saveEntry(db, { ...saved, notes: 'The dent in the sugar tin.' });
+  const parallel = await saveEntry(db, { ...saved, notes: 'The tin still smells of coffee.' });
+  assert.equal(parallel.conflictOf, saved.id);
+  const backup = { format: 'poetry-reset-notebook', version: 1, entries: [idea] };
+  const restored = parseBackup(backup).entries;
+  assert.equal(restored[0].notes, idea.notes);
+  assert.equal(await importEntries(db, restored), 1);
+  assert.equal(await importEntries(db, restored), 0);
+  db.close();
+});

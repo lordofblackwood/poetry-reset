@@ -12,3 +12,15 @@
 @media(max-width:359px){.verse-picker{gap:4px}.collection-card h2{font-size:24px}.filter-tabs button{font-size:12px}.collection-context{max-width:100%}}
 
 .verse-actions{box-shadow:0 24px 0 var(--paper)}
+
+/* The notes and the poem share one writing desk. */
+.work-heading,.draft-heading { display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+.work-heading { border-bottom:1px solid var(--line); padding-bottom:.65rem; margin-bottom:1.4rem; }
+.field-heading { font:1.2rem/1.4 var(--serif); }
+.note-field { width:100%; resize:vertical; padding:.75rem; margin:.45rem 0 1rem; background:var(--wash); border:1px solid var(--line); border-radius:8px; font:1.05rem/1.55 var(--serif); }
+.note-field::placeholder { color:var(--muted); }
+.draft-heading { border-top:1px solid var(--line); padding-top:.6rem; }
+#prompt-reference { margin-bottom:1rem; overflow-wrap:anywhere; }
+#line-choice { display:block; width:100%; margin:.5rem 0 1.25rem; }
+#line-version { margin-bottom:0; }
+#writing { padding-top:.5rem; }
