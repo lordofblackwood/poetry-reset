@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Poetry Reset",
   "short_name": "Poetry Reset",
-  "description": "A small invitation to write. 144 thoughtful prompts, a private notebook, and optional local generation.",
+  "description": "A private notebook for poem ideas, drafts, and line edits.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="A small invitation to write. 144 thoughtful prompts, a private notebook, and optional local generation. Works offline.">
+  <meta name="description" content="Keep an idea, draft a poem, and try a different line in your private offline notebook.">
   <meta name="theme-color" content="#f7f5ef" id="theme-color">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -32,18 +32,33 @@
     <p id="update-notice" class="notice" hidden>An update is ready. <button id="update-now" class="text-button">Save and update</button></p>
     <section id="write-page" class="write-page" aria-label="Write">
       <button id="piece-collection" class="text-button collection-context" hidden></button>
-      <h1 id="current-prompt" class="prompt">The town’s clockmaker is retiring. For his last job, he is asked to build a clock that measures something other than time. What does he make?</h1>
-      <div class="prompt-actions"><button id="another" class="text-button"><svg><use href="#i-refresh"/></svg>Another prompt</button><button id="favorite-current" class="icon-button" aria-label="Save prompt" aria-pressed="false"><svg><use href="#i-bookmark"/></svg></button></div>
-      <div class="gentle-row"><button id="gentle" class="text-button quiet">Need a gentler start?</button><button id="verse-open" class="text-button quiet" aria-label="Choose an optional verse structure" aria-haspopup="dialog" aria-controls="verse-dialog">Verse guide</button><button id="timer-toggle" class="text-button quiet" hidden>Start 2 min</button></div>
+      <div class="work-heading"><h1 class="prompt">Your poem</h1><button id="new-poem" class="text-button">New poem</button></div>
+      <details id="prompt-reference" hidden><summary>Original prompt</summary><p id="current-prompt"></p><button id="favorite-current" class="text-button" aria-pressed="false">Bookmark prompt</button></details>
+      <label class="field-heading" for="notes">Working notes</label>
+      <textarea id="notes" class="note-field" rows="3" placeholder="A detail you remember, a phrase you heard, a possible title…" spellcheck="true" disabled></textarea>
+      <details id="workshop" open>
+        <summary>Writing prompt</summary>
+        <p id="workshop-question"></p>
+        <div class="workshop-controls">
+          <label id="workshop-source-label" hidden>Work from<select id="workshop-source"></select></label>
+          <label id="workshop-focus-label" hidden>Help me<select id="workshop-focus">
+            <option value="develop">Develop the idea</option>
+            <option value="continue">Find the next line</option>
+            <option value="revise">Revise this line</option>
+          </select></label>
+          <button id="workshop-another" class="text-button" type="button">Another question</button>
+        </div>
+      </details>
+      <div class="draft-heading"><label class="field-heading" for="writing">Draft</label><button id="work-line" class="text-button" disabled>Work on a line</button></div>
+      <div class="gentle-row"><button id="verse-open" class="text-button quiet" aria-label="Choose an optional verse structure" aria-haspopup="dialog" aria-controls="verse-dialog">Verse guide</button><button id="timer-toggle" class="text-button quiet" hidden>Start 2 min</button></div>
       <p id="verse-cue" class="small muted verse-cue" hidden></p>
       <div id="timer-row" class="notice" hidden><span id="timer-readout" role="timer">02:00</span><button id="timer-stop" class="text-button">Stop timer</button></div>
-      <label class="sr-only" for="writing">Your writing</label>
-      <textarea id="writing" placeholder="A few words are enough." spellcheck="true" aria-describedby="save-status" disabled></textarea>
+      <textarea id="writing" placeholder="Write your first line…" spellcheck="true" aria-describedby="save-status" disabled></textarea>
       <div class="draft-meta"><span id="save-status" role="status">Opening your notebook…</span><span id="word-count">0 words</span></div>
       <button id="finish" class="primary" disabled>Finish writing</button>
     </section>
     <section id="notebook-page" class="secondary-page" aria-labelledby="notebook-heading" hidden>
-      <h1 id="notebook-heading">Your notebook</h1><p class="intro">Little beginnings. Things worth keeping.</p>
+      <h1 id="notebook-heading">Your notebook</h1><p class="intro">Your ideas, drafts, and finished poems.</p>
       <div class="toolbar"><label class="sr-only" for="notebook-filter">Show writings</label><select id="notebook-filter"><option value="all">All writing</option><option value="draft">Drafts</option><option value="complete">Finished</option></select><button class="text-button" id="export-writings">Export writings</button></div>
       <label class="sr-only" for="notebook-search">Search your writing</label><input type="search" id="notebook-search" placeholder="Find a few words…" autocomplete="off">
       <label class="sr-only" for="notebook-collection">Writing collection</label><select id="notebook-collection"><option value="all">Every collection</option></select>
@@ -58,8 +73,17 @@
       <p id="library-count" class="small muted"></p><div id="prompt-list" class="ruled-list"></div><button id="more-prompts" class="secondary" hidden>Show more</button>
     </section>
   </main>
-  <nav class="bottom-nav" aria-label="Main navigation"><a href="#write" aria-current="page"><svg><use href="#i-write"/></svg><span>Write</span></a><a href="#notebook"><svg><use href="#i-book"/></svg><span>Notebook</span></a><a href="#prompts"><svg><use href="#i-spark"/></svg><span>Prompts</span></a></nav>
+  <nav class="bottom-nav" aria-label="Main navigation"><a href="#write" aria-current="page"><svg><use href="#i-write"/></svg><span>Write</span></a><a href="#notebook"><svg><use href="#i-book"/></svg><span>Notebook</span></a></nav>
   <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="line-dialog" aria-labelledby="line-heading">
+    <div class="dialog-heading"><h2 id="line-heading">Work on a line</h2><button class="icon-button close-dialog" aria-label="Close line editor"><svg><use href="#i-close"/></svg></button></div>
+    <label for="line-choice">Pick a line from your notes or draft</label>
+    <select id="line-choice"></select>
+    <label for="line-version">Try it here</label>
+    <textarea id="line-version" class="note-field" rows="4" spellcheck="true"></textarea>
+    <p id="line-hint" class="small muted"></p>
+    <button id="line-apply" class="primary">Add to draft</button>
+  </dialog>
   <dialog id="verse-dialog" aria-labelledby="verse-heading"><div class="dialog-heading"><h2 id="verse-heading">Verse guide</h2><button class="icon-button close-dialog" aria-label="Close verse guide"><svg><use href="#i-close"/></svg></button></div>
     <p class="small muted">A starting shape, never a test. Yours to bend.</p>
     <details id="verse-browser"><summary>Explore 190 forms &amp; patterns</summary><label class="sr-only" for="verse-search">Search verse guides</label><input type="search" id="verse-search" placeholder="Find a form, rhyme, or line count…" autocomplete="off"><label class="sr-only" for="verse-group">Guide family</label><select id="verse-group"></select><p id="verse-count" class="small muted" role="status"></p></details>
@@ -74,6 +98,7 @@
   <dialog id="collection-dialog" aria-labelledby="collection-heading"><div class="dialog-heading"><h2 id="collection-heading"></h2><button class="icon-button close-dialog" aria-label="Close collection"><svg><use href="#i-close"/></svg></button></div><p id="collection-description" class="small muted"></p><p id="collection-thread" class="collection-thread"></p><p id="collection-progress" class="small muted" role="status"></p><div class="button-row"><button id="collection-continue" class="primary">Write the next piece</button><button id="collection-read" class="secondary">Read together</button></div><p class="small muted">Go in order or follow a detail that interests you. A few lines count.</p><div id="collection-prompts" class="ruled-list"></div></dialog>
   <dialog id="collection-reader" aria-labelledby="reader-heading"><div class="dialog-heading"><h2 id="reader-heading"></h2><button class="icon-button close-dialog" aria-label="Close collected writing"><svg><use href="#i-close"/></svg></button></div><p id="reader-count" class="small muted"></p><button id="collection-export" class="secondary">Export this collection</button><div id="collected-pieces"></div></dialog>
   <dialog id="settings-dialog"><div class="dialog-heading"><h2>Make yourself at home</h2><button class="icon-button close-dialog" aria-label="Close settings"><svg><use href="#i-close"/></svg></button></div>
+    <a href="#prompts" id="browse-prompts" class="text-button">Browse prompt library</a>
     <div class="setting-row"><label for="theme">Appearance</label><select id="theme"><option value="light">Paper</option><option value="dark">Night</option><option value="system">Match device</option></select></div>
     <div class="setting-row"><label for="timer-minutes">Writing timer</label><select id="timer-minutes"><option value="0">No timer</option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option></select></div>
     <p class="small muted">A timer is an invitation to begin. You can keep writing when it ends.</p>
@@ -82,7 +107,7 @@
     <details class="settings-section"><summary>Your practice</summary><p id="practice-summary" class="small"></p><p class="small muted">A missed day does not take anything away from what you have written.</p></details>
     <p class="small muted">Poetry Reset · A small invitation to write.</p>
   </dialog>
-  <dialog id="finish-dialog"><div class="dialog-heading"><h2>You made something.</h2><button class="icon-button close-dialog" aria-label="Close writing saved"><svg><use href="#i-close"/></svg></button></div><p>Your writing is in your notebook.</p><div class="followup"><span id="craft-focus" class="small muted"></span><p id="followup-text"></p></div><div class="button-column"><button id="keep-writing" class="primary">Keep working on this</button><button id="continue-collection" class="secondary" hidden>Continue this collection</button><button id="next-session" class="secondary">A new beginning</button><button id="view-notebook" class="text-button">Go to notebook</button></div></dialog>
+  <dialog id="finish-dialog"><div class="dialog-heading"><h2>Poem saved</h2><button class="icon-button close-dialog" aria-label="Close writing saved"><svg><use href="#i-close"/></svg></button></div><p>Your writing is in your notebook.</p><div class="followup" id="finish-followup"><span id="craft-focus" class="small muted"></span><p id="followup-text"></p></div><div class="button-column"><button id="keep-writing" class="primary">Keep working on this</button><button id="continue-collection" class="secondary" hidden>Continue this collection</button><button id="next-session" class="secondary">Start a new poem</button><button id="view-notebook" class="text-button">Go to notebook</button></div></dialog>
   <dialog id="generator-dialog"><div class="dialog-heading"><h2>Make a new prompt</h2><button class="icon-button close-dialog" aria-label="Close generator"><svg><use href="#i-close"/></svg></button></div>
     <p id="instant-message" class="small muted">A fresh beginning, ready offline.</p>
     <div id="generation-result" hidden><p id="result-text" class="result-text"></p><button id="use-generated" class="primary">Write from this</button></div>
@@ -99,6 +124,6 @@
     </details>
     <p class="small muted">Instant prompts combine carefully written situations and invitations. Local AI can invent further; its results vary.</p>
   </dialog>
-  <noscript><p class="notice">Enable JavaScript to save writing, browse prompts, and prepare offline access. The opening prompt is yours to use above.</p></noscript>
+  <noscript><p class="notice">Enable JavaScript to save writing, browse prompts, and prepare offline access.</p></noscript>
 </body>
 </html>

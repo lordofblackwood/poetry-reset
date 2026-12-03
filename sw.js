@@ -1,13 +1,13 @@
 'use strict';
 // The fingerprint is refreshed by scripts/fingerprint-sw.mjs after source edits.
 const CACHE_PREFIX = 'poetry-reset-standalone-';
-const CACHE_VERSION = 'v5-a403b3a39dbe';
+const CACHE_VERSION = 'v5-62a9261be746';
 const SHELL_CACHE = CACHE_PREFIX + CACHE_VERSION;
 const APP_ROOT = new URL('./', self.registration.scope);
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'assets/css/app.css',
   'assets/js/app.js', 'assets/js/prompts.js', 'assets/js/storage.js',
-  'assets/js/generation.js', 'assets/js/model-worker.js', 'assets/js/composer.js', 'assets/js/verse.js', 'assets/js/verse-catalog.js', 'assets/js/collections.js',
+  'assets/js/generation.js', 'assets/js/model-worker.js', 'assets/js/composer.js', 'assets/js/workshop.js', 'assets/js/verse.js', 'assets/js/verse-catalog.js', 'assets/js/collections.js',
   'assets/icons/icon.svg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
   'assets/icons/apple-touch-icon.png',
 ];

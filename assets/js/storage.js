@@ -52,7 +52,7 @@ export function saveEntry(db, entry) {
     let saved;
     request.onsuccess = () => {
       const previous = request.result;
-      const conflict = previous && previous.revision !== entry.revision && previous.text !== entry.text;
+      const conflict = previous && previous.revision !== entry.revision && (previous.text !== entry.text || (previous.notes || '') !== (entry.notes || ''));
       saved = { ...entry, id: conflict ? uid() : entry.id,
         revision: conflict ? 1 : (previous?.revision || 0) + 1, updatedAt: Date.now() };
       if (conflict) saved.conflictOf = entry.id;
@@ -147,7 +147,7 @@ export function parseBackup(raw) {
   const entries = raw.entries.map(item => {
     const prompt = normalizePrompt(item?.prompt);
     if (!item || typeof item.text !== "string" || !prompt) throw new Error("The backup contains an invalid entry. Nothing was imported.");
-    return { id: uid(), revision: 0, text: item.text, prompt, verseStructure: normalizeVerse(item.verseStructure),
+    return { id: uid(), revision: 0, text: item.text, notes: string(item.notes), prompt, verseStructure: normalizeVerse(item.verseStructure),
       status: item.status === "complete" ? "complete" : "draft",
       date: validDate(item.date) ? item.date : Date.now(), updatedAt: validDate(item.updatedAt) ? item.updatedAt : Date.now() };
   });
@@ -163,9 +163,9 @@ export function parseBackup(raw) {
 
 export async function importEntries(db, entries) {
   const existing = await readAll(db);
-  const signatures = new Set(existing.map(e => JSON.stringify([e.text, e.prompt.text])));
+  const signatures = new Set(existing.map(e => JSON.stringify([e.text, e.notes || '', e.prompt.text])));
   const unique = entries.filter(e => {
-    const signature = JSON.stringify([e.text, e.prompt.text]);
+    const signature = JSON.stringify([e.text, e.notes || '', e.prompt.text]);
     if (signatures.has(signature)) return false;
     signatures.add(signature); return true;
   });
