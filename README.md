@@ -1,6 +1,6 @@
 # Poetry Reset
 
-A small invitation to write: 15 published exercises, 144 original prompts, a private notebook, and optional local generation in an installable, mobile-first PWA.
+A small invitation to write: 25 published exercises, 124 original prompts in rotation, a private notebook, and optional local generation in an installable, mobile-first PWA.
 
 ## Writing
 
@@ -8,7 +8,7 @@ Open the app and start with one prompt. **Another prompt** gives you a fresh beg
 
 Under **Prompts → Published**, read the author’s wording and open the credited source for the full exercise. Published prompts also appear in ordinary rotation and work offline after installation.
 
-The original library includes six collections of 24 prompts: wonder, play, scene, voice, choice, and gentler starts. It offers unseen prompts before repeats, varies categories, and uses saved prompts as a modest preference signal. The invitations favor concrete situations, surprise, and open choices. They do not assume that writing more about something painful means that subject helped.
+The original library includes six moods: wonder, play, scene, voice, choice, and gentler starts. It offers unseen prompts before repeats, varies categories, and uses saved prompts as a modest preference signal. The invitations favor concrete situations, surprise, and open choices. They do not assume that writing more about something painful means that subject helped.
 
 **Verse guide** now offers 190 curated guides: traditional and contemporary forms, stanza and rhyme patterns, poetic devices, and two explicitly labeled original writing patterns. Each new prompt immediately gets a suggestion; recent guides are remembered to favor variety, and gentler prompts favor lighter constraints. Tap the guide to read its explanation and practice outline, search by name or description, filter by family, or try another. **No structure** skips guidance for that piece; the next new prompt still gets a suggestion. Choices stay with their pieces through reopening and backups. All explanations work offline; optional references link to poetry publishers, archives, and form creators. Short descriptions are starting guides, with English adaptations and differing formal traditions identified where relevant.
 
@@ -26,7 +26,7 @@ Earlier v3/v4 local history and all recoverable drafts are imported once. The or
 
 ## Making new prompts
 
-Choose **Prompts → Make a new prompt** for an instant, fully offline invitation. This generator combines situations and open invitations from 24 carefully authored families: 384 possible combinations across six moods. It excludes combinations already made and keeps each result in **Made for you**. This is an authored composer, not an AI inference or a shuffle of the 144 library prompts.
+Choose **Prompts → Make a new prompt** for an instant, fully offline invitation. This generator combines situations and open invitations from 24 carefully authored families: 384 possible combinations across six moods. It excludes combinations already made and keeps each result in **Made for you**. This is an authored composer, not an AI inference or a shuffle of the library prompts.
 
 **Invent with local AI** is an optional extra. Preparing a model requires the first download; generation then runs on the device without an account, subscription, or API key. The interface shows preparation progress, elapsed time, streamed output, and an immediate Cancel button. Completed prompts are saved for future offline use, including when generating three for later. Model outputs are less consistent than the authored prompts, so the instant composer is the default.
 

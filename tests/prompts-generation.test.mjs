@@ -1,20 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROMPTS, CATEGORIES, choosePrompt } from '../assets/js/prompts.js';
+import { PROMPTS, PROMPT_BY_ID, CATEGORIES, choosePrompt } from '../assets/js/prompts.js';
 import { cleanGenerated, generationMessages, LocalGenerator } from '../assets/js/generation.js';
 
-test('library has 144 distinct, complete invitations in six equal collections',()=>{
+test('active library has distinct prompts across all six moods',()=>{
   const originals = PROMPTS.filter(p=>p.source==='library');
-  assert.equal(originals.length,144);
+  assert.equal(originals.length,124);
   assert.equal(new Set(PROMPTS.map(p=>p.id)).size,PROMPTS.length);
   assert.equal(new Set(PROMPTS.map(p=>p.text)).size,PROMPTS.length);
-  for(const category of Object.keys(CATEGORIES).filter(c=>c!=='all')) assert.equal(originals.filter(p=>p.category===category).length,24);
+  for(const category of Object.keys(CATEGORIES).filter(c=>c!=='all')) assert.ok(originals.some(p=>p.category===category));
   for(const prompt of originals){assert.ok(prompt.text.length>40 && prompt.text.length<700);assert.ok(prompt.followup);assert.ok(prompt.skill);}
 });
 
 test('published exercises retain their own identities and attribution', () => {
   const published = PROMPTS.filter(p => p.source === 'published');
-  assert.equal(published.length, 15);
+  assert.equal(published.length, 25);
   assert.equal(PROMPTS[0].id, 'published-conversation-poems');
   assert.ok(published.some(p => p.id === 'published-curious-conversation'));
   for (const prompt of published) {
@@ -26,6 +26,15 @@ test('published exercises retain their own identities and attribution', () => {
     assert.equal(new URL(prompt.url).protocol, 'https:');
     assert.equal(typeof prompt.excerpt, 'boolean');
   }
+});
+
+test('retired originals still resolve to the bookmarked wording outside the active library', () => {
+  const activeIds = new Set(PROMPTS.map(prompt => prompt.id));
+  const retired = [...PROMPT_BY_ID.values()].filter(prompt => !activeIds.has(prompt.id));
+  assert.equal(retired.length, 20);
+  assert.match(PROMPT_BY_ID.get('wonder-01').text, /clockmaker is retiring/);
+  assert.ok(!activeIds.has('wonder-01'));
+  assert.match(PROMPT_BY_ID.get('wonder-02').text, /railway station/);
 });
 
 test('every prompt is offered once before repeats, with no immediate category repetition while alternatives remain',()=>{
