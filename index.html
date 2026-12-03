@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="A small invitation to write. 144 thoughtful prompts, a private notebook, and optional local generation. Works offline.">
+  <meta name="description" content="A small invitation to write. Published poetry exercises and original prompts, a private notebook, and optional local generation. Works offline.">
   <meta name="theme-color" content="#f7f5ef" id="theme-color">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -32,7 +32,8 @@
     <p id="update-notice" class="notice" hidden>An update is ready. <button id="update-now" class="text-button">Save and update</button></p>
     <section id="write-page" class="write-page" aria-label="Write">
       <button id="piece-collection" class="text-button collection-context" hidden></button>
-      <h1 id="current-prompt" class="prompt">The town’s clockmaker is retiring. For his last job, he is asked to build a clock that measures something other than time. What does he make?</h1>
+      <h1 id="current-prompt" class="prompt">See if you can write a conversation poem which avoids directly mentioning whatever it is the speakers are really talking about.</h1>
+      <p id="prompt-credit" class="small muted">Excerpt · <a href="https://ypn.poetrysociety.org.uk/workshop/august-challenge-1-conversation-poems/" target="_blank" rel="noopener noreferrer">Conversation Poems · Cal O’Reilly · Young Poets Network</a></p>
       <div class="prompt-actions"><button id="another" class="text-button"><svg><use href="#i-refresh"/></svg>Another prompt</button><button id="favorite-current" class="icon-button" aria-label="Save prompt" aria-pressed="false"><svg><use href="#i-bookmark"/></svg></button></div>
       <div class="gentle-row"><button id="gentle" class="text-button quiet">Need a gentler start?</button><button id="verse-open" class="text-button quiet" aria-label="Choose an optional verse structure" aria-haspopup="dialog" aria-controls="verse-dialog">Verse guide</button><button id="timer-toggle" class="text-button quiet" hidden>Start 2 min</button></div>
       <p id="verse-cue" class="small muted verse-cue" hidden></p>
@@ -54,7 +55,7 @@
       <button id="connected-open" class="collection-invitation"><span>Build something larger</span><span class="small muted">48 connected prompts · a world, a collection, a story →</span></button>
       <div id="standalone-controls"><div class="library-controls"><label for="category">What sounds good?</label><select id="category"><option value="all">Surprise me</option><option value="wonder">Wonder</option><option value="play">Something playful</option><option value="scene">A scene</option><option value="voice">A voice</option><option value="agency">A choice</option><option value="gentle">A gentler start</option></select></div>
       <div class="toolbar"><button id="pick-category" class="secondary">Pick one for me</button><button id="generator-open" class="text-button">Make a new prompt</button></div>
-      </div><div class="filter-tabs" aria-label="Prompt collection"><button data-collection="all" aria-pressed="true">All prompts</button><button data-collection="connected" aria-pressed="false">Connected</button><button data-collection="favorites" aria-pressed="false">Saved</button><button data-collection="generated" aria-pressed="false">Made for you</button></div>
+      </div><div class="filter-tabs" aria-label="Prompt collection"><button data-collection="all" aria-pressed="true">All prompts</button><button data-collection="published" aria-pressed="false">Published</button><button data-collection="connected" aria-pressed="false">Connected</button><button data-collection="favorites" aria-pressed="false">Saved</button><button data-collection="generated" aria-pressed="false">Made for you</button></div>
       <p id="library-count" class="small muted"></p><div id="prompt-list" class="ruled-list"></div><button id="more-prompts" class="secondary" hidden>Show more</button>
     </section>
   </main>

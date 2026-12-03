@@ -63,8 +63,24 @@ function markSeen(prompt) {
   prefs.recent = [...prefs.recent, prompt.id].slice(-30);
   persistPrefs();
 }
+// Read attribution only from the bundled catalog, including after a backup restore.
+function publication(prompt) {
+  const entry = PROMPT_BY_ID.get(prompt.id);
+  return entry?.source === 'published' && entry.text === prompt.text ? entry : null;
+}
+function showCredit(container, entry) {
+  container.replaceChildren();
+  container.hidden = !entry;
+  if (!entry) return;
+  const link = node('a', entry.title + ' · ' + entry.credit);
+  link.href = entry.url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  container.append(entry.excerpt ? 'Excerpt · ' : 'Source · ', link);
+}
 function renderEditor() {
   $('current-prompt').textContent = active.prompt.text;
+  showCredit($('prompt-credit'), publication(active.prompt));
   writing.value = active.text;
   $('word-count').textContent = `${wordCount(active.text)} words`;
   $('save-status').textContent = active.revision ? 'Saved on this device' : 'Your words stay on this device';
@@ -172,7 +188,7 @@ async function switchPrompt(prompt, resume = false) {
     if (kept) toast('Your previous writing is in Notebook.');
   });
 }
-function another(category = prefs.category) { return switchPrompt(choosePrompt({ ...prefs, category })); }
+function another(category = prefs.category) { return switchPrompt(choosePrompt({ ...prefs, category, publishedOnly: collection === 'published' })); }
 function toggleFavorite(prompt) {
   const index = prefs.favorites.indexOf(prompt.id);
   if (index < 0) {
@@ -251,6 +267,7 @@ function renderLibrary() {
     return;
   }
   let prompts = allPrompts().filter(p => prefs.category === 'all' || p.category === prefs.category);
+  if (collection === 'published') prompts = prompts.filter(p => publication(p));
   if (collection === 'favorites') prompts = prompts.filter(p => prefs.favorites.includes(p.id));
   if (collection === 'generated') prompts = prompts.filter(p => p.source === 'generated');
   $('library-count').textContent = `${prompts.length} ${prompts.length === 1 ? 'prompt' : 'prompts'}${collection === 'all' ? ' · included on your device' : ''}`;
@@ -258,6 +275,12 @@ function renderLibrary() {
   if (!prompts.length) list.append(node('p', collection === 'favorites' ? 'Save a prompt with the bookmark button and find it here.' : collection === 'generated' ? 'Prompts you make locally will be kept here for offline use.' : 'No prompts in this collection yet.', 'empty'));
   for (const prompt of prompts.slice(0, libraryLimit)) {
     const row = node('article', undefined, 'prompt-row'); row.append(node('p', prompt.text));
+    const entry = publication(prompt);
+    if (entry) {
+      const credit = node('p', undefined, 'small muted');
+      showCredit(credit, entry);
+      row.append(credit);
+    }
     const footer = node('div', undefined, 'prompt-row-footer');
     const series = collectionFor(prompt);
     footer.append(node('span', series ? `${series.title} · ${CONNECTED_BY_ID.get(prompt.id).part}` : prompt.skill || 'A new invitation', 'small muted'));
@@ -345,6 +368,7 @@ async function finishWriting() {
   if (!writing.value.trim()) { writing.focus(); return; }
   await transition(async () => {
     active.status = 'complete'; dirty = true; await queueSave(); stopTimer();
+    $('followup-text').parentElement.hidden = Boolean(publication(active.prompt));
     $('craft-focus').textContent = active.prompt.skill ? `A little further · ${active.prompt.skill}` : 'A little further';
     $('followup-text').textContent = active.prompt.followup || 'Choose one line worth keeping. Try giving it a different ending.';
     $('continue-collection').hidden = !collectionFor(active.prompt);
@@ -371,7 +395,11 @@ async function exportWritings() {
   try {
     const entries = (await entriesNow()).sort((a, b) => a.date - b.date);
     if (!entries.length) return toast('Your notebook is empty so far.');
-    download('poetry-reset-writings.txt', entries.map(e => `${dateLabel(e.date)} · ${e.status}\n${e.prompt.text}${VERSE_BY_ID.has(e.verseStructure) ? '\nVerse structure: ' + VERSE_BY_ID.get(e.verseStructure).name : ''}\n\n${e.text}`).join('\n\n———\n\n'), 'text/plain');
+    download('poetry-reset-writings.txt', entries.map(e => {
+      const entry = publication(e.prompt);
+      const credit = entry ? `\n${entry.excerpt ? 'Excerpt' : 'Source'} · ${entry.title} · ${entry.credit}\n${entry.url}` : '';
+      return `${dateLabel(e.date)} · ${e.status}\n${e.prompt.text}${credit}${VERSE_BY_ID.has(e.verseStructure) ? '\nVerse structure: ' + VERSE_BY_ID.get(e.verseStructure).name : ''}\n\n${e.text}`;
+    }).join('\n\n———\n\n'), 'text/plain');
   } catch (error) { showError(error); }
 }
 async function restoreFile(file) {

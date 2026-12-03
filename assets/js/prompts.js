@@ -164,21 +164,76 @@ export const CATEGORIES = {
   voice: "A voice", agency: "A choice", gentle: "A gentler start",
 };
 
-export const PROMPTS = Object.entries(groups).flatMap(([category, entries]) =>
+function published(slug, category, skill, title, credit, url, text, excerpt = true) {
+  return { id: `published-${slug}`, category, skill, title, credit, url, text, excerpt, source: "published" };
+}
+
+const publishedPrompts = [
+  published("conversation-poems", "voice", "Subtext", "Conversation Poems",
+    "Cal O’Reilly · Young Poets Network", "https://ypn.poetrysociety.org.uk/workshop/august-challenge-1-conversation-poems/",
+    "See if you can write a conversation poem which avoids directly mentioning whatever it is the speakers are really talking about."),
+  published("curious-conversation", "wonder", "Dialogue", "Have a curious conversation",
+    "Young Poets Network · Europeana", "https://ypn.poetrysociety.org.uk/workshop/getting-curious-a-writing-challenge-with-europeana-eu/",
+    "Write a poem that imagines a conversation between yourself and a person or object in the image you’ve chosen."),
+  published("lost-map", "scene", "Place", "Lost Map",
+    "Poets & Writers", "https://www.pw.org/content/lost_map",
+    "Write a poem that begins with directions you cannot give"),
+  published("two-lines", "gentle", "Observation", "The Power of Words to Save Us",
+    "Marie Howe · On Being", "https://onbeing.org/programs/marie-howe-the-power-of-words-to-save-us-may2017/",
+    "Just tell me what you saw this morning like in two lines."),
+  published("found-poetry", "play", "Found poetry", "Make More from Less with Found Poetry",
+    "Bailey Blackburn · Young Poets Network", "https://ypn.poetrysociety.org.uk/workshop/august-challenge-2-found-poetry/",
+    "You can create your poem by ‘blacking out’ sections of a text, or cutting up and re-arranging parts of it."),
+  published("poem-of-instruction", "agency", "Instruction", "Poem of Instruction / Framing a Poem",
+    "Jonathan Holden · Kansas Poets", "https://www.kansaspoets.com/uploads/1/4/0/9/14097231/poem_of_instruction_v2.pdf",
+    "The poem reads like a set of instructions."),
+  published("lost-and-found", "scene", "Memory", "Lost and Found",
+    "Poets & Writers", "https://www.pw.org/content/lost_and_found",
+    "Write a poem about an object that has disappeared from your life."),
+  published("ordinary-ode", "wonder", "Ode", "Writing Odes Inspired by Everyday Objects",
+    "Santa Barbara Museum of Art", "https://www.sbma.net/sites/default/files/attachment/Looking%20to%20Write_%20Odes_0.pdf",
+    "Select one object that’s important to you and write an ode in praise of it."),
+  published("poem-of-apology", "agency", "Meter", "This Is Just to Say",
+    "Poets & Writers", "https://www.pw.org/content/this_is_just_to_say",
+    "Write a poem of apology, comprising five four-line stanzas, with the same number of stressed syllables in each line."),
+  published("ten-images", "gentle", "Imagery", "Powers of Observation",
+    "Poets & Writers", "https://www.pw.org/content/powers_of_observation",
+    "Look out your window or observe your surroundings and make a list of ten images."),
+  published("address-a-muse", "voice", "Direct address", "You Come to Me",
+    "Poets & Writers", "https://www.pw.org/content/you_come_to_me",
+    "Write a poem of direct address to a muse—any specific object, memory, person, moment, or idea that invokes wonder and reflection."),
+  published("april-27", "scene", "Sensory detail", "Poetry Challenge · April 27",
+    "Poets & Writers", "https://www.pw.org/content/poetry_challenge",
+    "Write a poem to or about a person close to you using any of the senses except sight."),
+  published("make-a-list", "gentle", "List poem", "Make a List",
+    "Poets & Writers", "https://www.pw.org/content/make_a_list",
+    "Write a poem that is a list of people, places, and/or things that you long for.", false),
+  published("rhyming-landscape", "play", "Rhyme", "Learning Image and Description",
+    "Rachel Richardson · Poetry Foundation", "https://www.poetryfoundation.org/articles/70212/learning-image-and-description",
+    "Describe a landscape you know well in a long string of images, literal or figurative, and try to make some of them rhyme."),
+  published("misheard-words", "play", "Sound", "Misheard Words",
+    "Poets & Writers", "https://www.pw.org/content/misheard_words",
+    "Write a poem that centers on a misheard conversation between two people."),
+];
+
+const originalPrompts = Object.entries(groups).flatMap(([category, entries]) =>
   entries.map(([text, followup, skill], index) => ({
     id: `${category}-${String(index + 1).padStart(2, "0")}`, text, followup, skill, category,
     source: "library",
   })),
 );
+export const PROMPTS = [...publishedPrompts, ...originalPrompts];
 export const PROMPT_BY_ID = new Map(PROMPTS.map(prompt => [prompt.id, prompt]));
 
 // Shuffle unseen entries, favor variety, and never infer a preference from length alone.
-export function choosePrompt({ category = "all", seen = [], recent = [], favorites = [] } = {}, random = Math.random) {
-  let pool = PROMPTS.filter(p => category === "all" || p.category === category);
+export function choosePrompt({ category = "all", seen = [], recent = [], favorites = [], publishedOnly = false } = {}, random = Math.random) {
+  const catalog = publishedOnly ? publishedPrompts : PROMPTS;
+  const matching = catalog.filter(p => category === "all" || p.category === category);
+  let pool = matching;
   const unseen = pool.filter(p => !seen.includes(p.id));
   if (unseen.length) pool = unseen;
   else pool = pool.filter(p => !recent.slice(-8).includes(p.id));
-  if (!pool.length) pool = PROMPTS.filter(p => category === "all" || p.category === category);
+  if (!pool.length) pool = matching;
   const lastCategory = PROMPT_BY_ID.get(recent.at(-1))?.category;
   const varied = pool.filter(p => p.category !== lastCategory);
   if (category === "all" && varied.length) pool = varied;

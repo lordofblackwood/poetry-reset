@@ -1,12 +1,14 @@
 # Poetry Reset
 
-A small invitation to write: 144 original prompts, a private notebook, and optional local generation in an installable, mobile-first PWA.
+A small invitation to write: 15 published exercises, 144 original prompts, a private notebook, and optional local generation in an installable, mobile-first PWA.
 
 ## Writing
 
 Open the app and start with one prompt. **Another prompt** gives you a fresh beginning and keeps your previous draft in **Notebook**. Writing saves automatically on this device. **Finish writing** marks a piece finished and offers an optional craft follow-up; you can keep editing afterward.
 
-The library includes six collections of 24 prompts: wonder, play, scene, voice, choice, and gentler starts. It offers unseen prompts before repeats, varies categories, and uses saved prompts as a modest preference signal. The invitations favor concrete situations, surprise, and open choices. They do not assume that writing more about something painful means that subject helped.
+Under **Prompts → Published**, read the author’s wording and open the credited source for the full exercise. Published prompts also appear in ordinary rotation and work offline after installation.
+
+The original library includes six collections of 24 prompts: wonder, play, scene, voice, choice, and gentler starts. It offers unseen prompts before repeats, varies categories, and uses saved prompts as a modest preference signal. The invitations favor concrete situations, surprise, and open choices. They do not assume that writing more about something painful means that subject helped.
 
 **Verse guide** now offers 190 curated guides: traditional and contemporary forms, stanza and rhyme patterns, poetic devices, and two explicitly labeled original writing patterns. Each new prompt immediately gets a suggestion; recent guides are remembered to favor variety, and gentler prompts favor lighter constraints. Tap the guide to read its explanation and practice outline, search by name or description, filter by family, or try another. **No structure** skips guidance for that piece; the next new prompt still gets a suggestion. Choices stay with their pieces through reopening and backups. All explanations work offline; optional references link to poetry publishers, archives, and form creators. Short descriptions are starting guides, with English adaptations and differing formal traditions identified where relevant.
 

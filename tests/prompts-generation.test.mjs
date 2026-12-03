@@ -4,16 +4,33 @@ import { PROMPTS, CATEGORIES, choosePrompt } from '../assets/js/prompts.js';
 import { cleanGenerated, generationMessages, LocalGenerator } from '../assets/js/generation.js';
 
 test('library has 144 distinct, complete invitations in six equal collections',()=>{
-  assert.equal(PROMPTS.length,144);
-  assert.equal(new Set(PROMPTS.map(p=>p.id)).size,144);
-  assert.equal(new Set(PROMPTS.map(p=>p.text)).size,144);
-  for(const category of Object.keys(CATEGORIES).filter(c=>c!=='all')) assert.equal(PROMPTS.filter(p=>p.category===category).length,24);
-  for(const prompt of PROMPTS){assert.ok(prompt.text.length>40 && prompt.text.length<700);assert.ok(prompt.followup);assert.ok(prompt.skill);}
+  const originals = PROMPTS.filter(p=>p.source==='library');
+  assert.equal(originals.length,144);
+  assert.equal(new Set(PROMPTS.map(p=>p.id)).size,PROMPTS.length);
+  assert.equal(new Set(PROMPTS.map(p=>p.text)).size,PROMPTS.length);
+  for(const category of Object.keys(CATEGORIES).filter(c=>c!=='all')) assert.equal(originals.filter(p=>p.category===category).length,24);
+  for(const prompt of originals){assert.ok(prompt.text.length>40 && prompt.text.length<700);assert.ok(prompt.followup);assert.ok(prompt.skill);}
+});
+
+test('published exercises retain their own identities and attribution', () => {
+  const published = PROMPTS.filter(p => p.source === 'published');
+  assert.equal(published.length, 15);
+  assert.equal(PROMPTS[0].id, 'published-conversation-poems');
+  assert.ok(published.some(p => p.id === 'published-curious-conversation'));
+  for (const prompt of published) {
+    assert.ok(prompt.credit && prompt.title && prompt.text);
+    const pick = choosePrompt({ category: prompt.category, publishedOnly: true }, () => 0.99);
+    assert.equal(pick.source, 'published');
+    assert.equal(pick.category, prompt.category);
+    assert.ok(prompt.category in CATEGORIES);
+    assert.equal(new URL(prompt.url).protocol, 'https:');
+    assert.equal(typeof prompt.excerpt, 'boolean');
+  }
 });
 
 test('every prompt is offered once before repeats, with no immediate category repetition while alternatives remain',()=>{
   const state={seen:[],recent:[],favorites:['wonder-01']};
-  for(let i=0;i<144;i++){
+  for(let i=0;i<PROMPTS.length;i++){
     const next=choosePrompt(state,()=>.38);
     assert.ok(!state.seen.includes(next.id));
     state.seen.push(next.id); state.recent.push(next.id);
