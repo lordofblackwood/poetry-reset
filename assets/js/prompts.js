@@ -214,6 +214,36 @@ const publishedPrompts = [
   published("misheard-words", "play", "Sound", "Misheard Words",
     "Poets & Writers", "https://www.pw.org/content/misheard_words",
     "Write a poem that centers on a misheard conversation between two people."),
+  published("poetry-life-drawing", "scene", "Portrait", "Poetry Life Drawing",
+    "Sarah Hesketh · The Poetry School / The Poetry Society", "https://poetrysociety.org.uk/competitions/national-poetry-competition/poetry-writing-prompts/",
+    "Ask a real life person to sit for you and make a poem about them in real time."),
+  published("scent", "gentle", "Smell", "What’s That Smell?",
+    "Poets & Writers", "https://www.pw.org/content/whats_that_smell",
+    "Write a poem that begins with a scent that you find intense."),
+  published("ouroboros", "play", "Palindrome", "Ouroboros",
+    "Poets & Writers", "https://www.pw.org/content/ouroboros",
+    "This week, write a palindrome poem in which the last half mirrors the first half."),
+  published("lone-human-voice", "voice", "Speech", "Lone Human Voice",
+    "Poets & Writers", "https://www.pw.org/content/lone_human_voice",
+    "Write a series of short poems each written in the voice of a distinct first-person speaker using casual spoken language."),
+  published("tree-and-person", "wonder", "Comparison", "Begin afresh, afresh, afresh",
+    "Young Poets Network", "https://ypn.poetrysociety.org.uk/workshop/begin-afresh-afresh-afresh-a-poetry-challenge/",
+    "Write a poem drawing parallels between a tree and a person."),
+  published("poem-as-home", "gentle", "Place", "The Poem as Home",
+    "Maggie Queeney · Poetry Foundation", "https://www.poetryfoundation.org/articles/157229/the-poem-as-home",
+    "Write down everything you know about your home. This may or may not be a house."),
+  published("banes-and-boons", "agency", "Ritual", "Banes and Boons",
+    "Poets & Writers", "https://www.pw.org/content/banes_and_boons",
+    "Write a poem that begins with the presentation of a mysterious or inexplicable anxiety."),
+  published("we-are-language", "voice", "Language", "We Are Language",
+    "Dan Simpson · The Poetry Society", "https://resources.poetrysociety.org.uk/wp-content/uploads/2022/12/About-Us-We-are-Language-poetry-resource.pdf#page=5",
+    "Write a poem about how language connects us."),
+  published("pantoum", "play", "Repetition", "Pantoum",
+    "Poets & Writers", "https://www.pw.org/content/pantoum",
+    "This week, write a pantoum, a modern verse form adapted from traditional Malaysian folk poetry that uses repeated lines throughout a series of quatrains."),
+  published("poetry-and-labor", "agency", "Work", "Poetry & Labor",
+    "Maggie Queeney · Poetry Foundation", "https://www.poetryfoundation.org/articles/157313/poetry-labor",
+    "Using one of the poems above as a model, write a poem that defines your work, and your relationship to your work."),
 ];
 
 const originalPrompts = Object.entries(groups).flatMap(([category, entries]) =>
@@ -222,8 +252,16 @@ const originalPrompts = Object.entries(groups).flatMap(([category, entries]) =>
     source: "library",
   })),
 );
-export const PROMPTS = [...publishedPrompts, ...originalPrompts];
-export const PROMPT_BY_ID = new Map(PROMPTS.map(prompt => [prompt.id, prompt]));
+// Keep the original IDs and text resolvable for bookmarks made before retirement.
+const retiredIds = new Set([
+  "wonder-01", "wonder-04", "wonder-06", "wonder-10", "wonder-16", "wonder-19", "wonder-24",
+  "play-02", "play-07", "play-08", "play-13", "play-19", "play-23", "play-24",
+  "voice-04", "voice-13", "voice-17", "voice-19",
+  "gentle-02", "gentle-06",
+]);
+const catalog = [...publishedPrompts, ...originalPrompts];
+export const PROMPTS = catalog.filter(prompt => !retiredIds.has(prompt.id));
+export const PROMPT_BY_ID = new Map(catalog.map(prompt => [prompt.id, prompt]));
 
 // Shuffle unseen entries, favor variety, and never infer a preference from length alone.
 export function choosePrompt({ category = "all", seen = [], recent = [], favorites = [], publishedOnly = false } = {}, random = Math.random) {

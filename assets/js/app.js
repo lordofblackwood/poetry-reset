@@ -56,7 +56,7 @@ function rememberVerse(id) {
   prefs.lastVerse = id;
   prefs.verseHistory = [...prefs.verseHistory.filter(previous => previous !== id), id].slice(-VERSE_STRUCTURES.length);
 }
-function allPrompts() { return [...PROMPTS, ...CONNECTED_PROMPTS, ...prefs.generated.filter(p => !CONNECTED_BY_ID.has(p.id))]; }
+function allPrompts() { return [...PROMPTS, ...CONNECTED_PROMPTS, ...prefs.generated.filter(p => !CONNECTED_BY_ID.has(p.id) && !PROMPT_BY_ID.has(p.id))]; }
 function findPrompt(id) { return PROMPT_BY_ID.get(id) || CONNECTED_BY_ID.get(id) || prefs.generated.find(p => p.id === id); }
 function markSeen(prompt) {
   if (!prefs.seen.includes(prompt.id)) prefs.seen.push(prompt.id);
@@ -266,9 +266,9 @@ function renderLibrary() {
     }
     return;
   }
-  let prompts = allPrompts().filter(p => prefs.category === 'all' || p.category === prefs.category);
+  const entries = collection === 'favorites' ? prefs.favorites.map(findPrompt).filter(Boolean) : allPrompts();
+  let prompts = entries.filter(p => prefs.category === 'all' || p.category === prefs.category);
   if (collection === 'published') prompts = prompts.filter(p => publication(p));
-  if (collection === 'favorites') prompts = prompts.filter(p => prefs.favorites.includes(p.id));
   if (collection === 'generated') prompts = prompts.filter(p => p.source === 'generated');
   $('library-count').textContent = `${prompts.length} ${prompts.length === 1 ? 'prompt' : 'prompts'}${collection === 'all' ? ' · included on your device' : ''}`;
   const list = $('prompt-list'); list.replaceChildren();
