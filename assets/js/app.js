@@ -2,6 +2,7 @@ import { PROMPTS, PROMPT_BY_ID, CATEGORIES, choosePrompt } from './prompts.js';
 import { openNotebook, readAll, getSetting, setSetting, saveEntry, migrateLegacy, uid, wordCount, parseBackup, importEntries } from './storage.js';
 import { LocalGenerator, MODEL_INFO, generationMessages, cleanGenerated } from './generation.js';
 import { composePrompt } from './composer.js';
+import { VERSE_EXAMPLES } from './verse-examples.js';
 import { VERSE_STRUCTURES, VERSE_BY_ID, VERSE_GROUPS, normalizeVerse, suggestVerse, filterVerse } from './verse.js';
 import { COLLECTIONS, COLLECTION_BY_ID, CONNECTED_PROMPTS, CONNECTED_BY_ID, collectionFor, collectionPieces, nextCollectionPrompt, collectionText } from './collections.js';
 
@@ -99,12 +100,36 @@ function renderVerseGuide() {
   $('verse-cue').textContent = form?.shape || '';
   $('verse-cue').hidden = !form;
 }
+function renderVerseExample(formId) {
+  const example = VERSE_EXAMPLES[formId];
+  $('verse-example-heading').textContent = example.label || 'Worked example';
+  const lines = $('verse-example-text');
+  const columns = formId === 'contrapuntal' || formId === 'cleave';
+  lines.classList.toggle('example-columns', columns);
+  if (columns) {
+    lines.replaceChildren(...example.text.split('\n').flatMap(row =>
+      row.split(/ {2,}/).map(column => node('span', column))));
+  } else {
+    lines.textContent = example.text;
+  }
+  const credits = $('verse-example-credits');
+  credits.replaceChildren();
+  for (const work of example.credits || []) {
+    const link = node('a', work.author + ' · ' + work.title);
+    link.href = work.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    credits.append(link);
+  }
+  credits.hidden = !credits.childElementCount;
+  $('verse-example-note').textContent = example.note;
+}
+
 function renderVersePreview() {
   const form = VERSE_BY_ID.get(versePreview);
   $('verse-choice').value = form.id;
   $('verse-shape').textContent = form.shape;
   $('verse-kind').textContent = `${VERSE_GROUPS[form.group]} · ${form.kind}`;
   $('verse-explanation').textContent = form.explanation;
+  renderVerseExample(form.id);
   $('verse-fit').textContent = form.why;
   $('verse-outline').replaceChildren(...form.outline.map(line => node('li', line)));
   $('verse-tip').textContent = form.tip;

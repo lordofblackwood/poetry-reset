@@ -58,3 +58,19 @@ test('the expanded library is searchable by family and explanation without losin
   assert.ok(filterVerse('refrain', 'repeat').length > 10);
   assert.deepEqual(filterVerse('not-a-real-guide'), []);
 });
+
+test('every selectable guide has an offline example and a reading note', async () => {
+  const { VERSE_EXAMPLES } = await import('../assets/js/verse-examples.js');
+  assert.deepEqual(Object.keys(VERSE_EXAMPLES).sort(), VERSE_STRUCTURES.map(form => form.id).sort());
+  for (const [id, example] of Object.entries(VERSE_EXAMPLES)) {
+    assert.ok(example.text.trim() && example.note.trim(), id);
+    if (example.label?.startsWith('Published')) assert.ok(example.credits?.length, id);
+    for (const work of example.credits || []) {
+      assert.ok(work.author && work.title, id);
+      assert.equal(new URL(work.url).protocol, 'https:');
+    }
+  }
+  const [first, second] = VERSE_EXAMPLES.pantoum.text.split('\n\n').map(s => s.split('\n'));
+  assert.equal(second[0], first[1]);
+  assert.equal(second[2], first[3]);
+});
