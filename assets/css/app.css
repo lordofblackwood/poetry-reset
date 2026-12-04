@@ -12,3 +12,11 @@
 @media(max-width:359px){.verse-picker{gap:4px}.collection-card h2{font-size:24px}.filter-tabs button{font-size:12px}.collection-context{max-width:100%}}
 
 .verse-actions{box-shadow:0 24px 0 var(--paper)}
+
+.verse-example { margin: 20px 0; padding: 16px; background: var(--wash); border-radius: 10px; }
+.verse-example h3 { font: 600 0.9rem/1.4 var(--sans); margin: 0 0 12px; }
+.example-lines { font: 1.125rem/1.55 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+.example-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3em 1em; }
+#verse-example-credits { margin-top: 8px; }
+#verse-example-credits a { display: block; width: fit-content; }
+#verse-example-note { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font: 0.95rem/1.55 var(--sans); }
