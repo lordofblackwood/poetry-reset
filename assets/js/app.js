@@ -248,12 +248,25 @@ async function entriesNow() {
   }
   return entries.filter(e => e.text.trim());
 }
+function notebookSelection(all) {
+  const filter = $('notebook-filter').value;
+  const query = $('notebook-search').value.trim().toLowerCase();
+  const seriesId = $('notebook-collection').value;
+  const filtered = Boolean(query || filter !== 'all' || seriesId !== 'all');
+  const entries = all.filter(e =>
+    (seriesId === 'all' || collectionFor(e.prompt)?.id === seriesId) &&
+    (filter === 'all' || e.status === filter) &&
+    `${e.text} ${e.prompt.text}`.toLowerCase().includes(query)
+  ).sort((a, b) => seriesId === 'all' ? b.updatedAt - a.updatedAt
+    : CONNECTED_BY_ID.get(a.prompt.id).part - CONNECTED_BY_ID.get(b.prompt.id).part || a.date - b.date);
+  return { entries, filtered, seriesId, query };
+}
 async function renderNotebook() {
   try {
     const all = await entriesNow();
-    const filter = $('notebook-filter').value, query = $('notebook-search').value.toLowerCase();
-    const seriesId = $('notebook-collection').value;
-    const entries = all.filter(e => (seriesId === 'all' || collectionFor(e.prompt)?.id === seriesId) && (filter === 'all' || e.status === filter) && `${e.text} ${e.prompt.text}`.toLowerCase().includes(query)).sort((a, b) => seriesId === 'all' ? b.updatedAt - a.updatedAt : CONNECTED_BY_ID.get(a.prompt.id).part - CONNECTED_BY_ID.get(b.prompt.id).part || a.date - b.date);
+    const { entries, filtered, seriesId, query } = notebookSelection(all);
+    $('export-matches').hidden = !filtered;
+    $('export-matches').disabled = !entries.length;
     $('read-collection').hidden = seriesId === 'all';
     $('notebook-count').textContent = `${entries.length} ${entries.length === 1 ? 'piece' : 'pieces'} · ${entries.reduce((sum, e) => sum + wordCount(e.text), 0).toLocaleString()} words`;
     const list = $('entries'); list.replaceChildren();
@@ -416,11 +429,12 @@ async function exportBackup() {
     toast(partial ? 'Current piece exported. The stored notebook could not be read, so this backup is partial.' : 'Backup downloaded. Keep it somewhere safe.');
   } catch (error) { showError(error); }
 }
-async function exportWritings() {
+async function exportWritings(matchesOnly = false) {
   try {
-    const entries = (await entriesNow()).sort((a, b) => a.date - b.date);
-    if (!entries.length) return toast('Your notebook is empty so far.');
-    download('poetry-reset-writings.txt', entries.map(e => {
+    const all = await entriesNow();
+    const entries = matchesOnly ? notebookSelection(all).entries : all.sort((a, b) => a.date - b.date);
+    if (!entries.length) return toast(matchesOnly ? 'No matching writings.' : 'Your notebook is empty so far.');
+    download(matchesOnly ? 'poetry-reset-matches.txt' : 'poetry-reset-writings.txt', entries.map(e => {
       const entry = publication(e.prompt);
       const credit = entry ? `\n${entry.excerpt ? 'Excerpt' : 'Source'} · ${entry.title} · ${entry.credit}\n${entry.url}` : '';
       return `${dateLabel(e.date)} · ${e.status}\n${e.prompt.text}${credit}${VERSE_BY_ID.has(e.verseStructure) ? '\nVerse structure: ' + VERSE_BY_ID.get(e.verseStructure).name : ''}\n\n${e.text}`;
@@ -651,7 +665,8 @@ document.querySelectorAll('[data-collection]').forEach(button => button.addEvent
   document.querySelectorAll('[data-collection]').forEach(b => b.setAttribute('aria-pressed', String(b === button))); renderLibrary();
 }));
 $('more-prompts').addEventListener('click', () => { libraryLimit += 12; renderLibrary(); });
-$('export-data').addEventListener('click', exportBackup); $('export-writings').addEventListener('click', exportWritings);
+$('export-data').addEventListener('click', exportBackup); $('export-writings').addEventListener('click', () => exportWritings());
+$('export-matches').addEventListener('click', () => exportWritings(true));
 $('import-data').addEventListener('click', () => $('import-file').click());
 $('import-file').addEventListener('change', event => restoreFile(event.target.files[0]));
 $('generator-open').addEventListener('click', () => {

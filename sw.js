@@ -1,7 +1,7 @@
 'use strict';
 // The fingerprint is refreshed by scripts/fingerprint-sw.mjs after source edits.
 const CACHE_PREFIX = 'poetry-reset-standalone-';
-const CACHE_VERSION = 'v5-547f085ca402';
+const CACHE_VERSION = 'v5-79487d2a3fc9';
 const SHELL_CACHE = CACHE_PREFIX + CACHE_VERSION;
 const APP_ROOT = new URL('./', self.registration.scope);
 const FILES = [
