@@ -21,3 +21,13 @@
 #verse-example-credits { margin-top: 8px; }
 #verse-example-credits a { display: block; width: fit-content; }
 #verse-example-note { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font: 0.95rem/1.55 var(--sans); }
+
+@media (any-pointer: coarse) {
+  #verse-example-credits a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    max-width: 100%;
+  }
+  #verse-example-credits a + a { margin-top: 8px; }
+}
