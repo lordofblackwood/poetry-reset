@@ -56,7 +56,8 @@
       <div id="standalone-controls"><div class="library-controls"><label for="category">What sounds good?</label><select id="category"><option value="all">Surprise me</option><option value="wonder">Wonder</option><option value="play">Something playful</option><option value="scene">A scene</option><option value="voice">A voice</option><option value="agency">A choice</option><option value="gentle">A gentler start</option></select></div>
       <div class="toolbar"><button id="pick-category" class="secondary">Pick one for me</button><button id="generator-open" class="text-button">Make a new prompt</button></div>
       </div><div class="filter-tabs" aria-label="Prompt collection"><button data-collection="all" aria-pressed="true">All prompts</button><button data-collection="published" aria-pressed="false">Published</button><button data-collection="connected" aria-pressed="false">Connected</button><button data-collection="favorites" aria-pressed="false">Saved</button><button data-collection="generated" aria-pressed="false">Made for you</button></div>
-      <p id="library-count" class="small muted"></p><div id="prompt-list" class="ruled-list"></div><button id="more-prompts" class="secondary" hidden>Show more</button>
+      <div id="prompt-search-control"><label for="prompt-search">Search prompts</label><input type="search" id="prompt-search" placeholder="Words, author, title, or craft focus" autocomplete="off"></div>
+      <p id="library-count" class="small muted" role="status"></p><div id="prompt-list" class="ruled-list"></div><button id="more-prompts" class="secondary" hidden>Show more</button>
     </section>
   </main>
   <nav class="bottom-nav" aria-label="Main navigation"><a href="#write" aria-current="page"><svg><use href="#i-write"/></svg><span>Write</span></a><a href="#notebook"><svg><use href="#i-book"/></svg><span>Notebook</span></a><a href="#prompts"><svg><use href="#i-spark"/></svg><span>Prompts</span></a></nav>
