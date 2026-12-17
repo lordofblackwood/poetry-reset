@@ -288,8 +288,13 @@ async function renderNotebook() {
     }
   } catch (error) { showError(error); }
 }
+function searchText(value) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’']/gu, '').toLowerCase();
+}
+
 function renderLibrary() {
   const connected = collection === 'connected';
+  $('prompt-search-control').hidden = connected;
   $('standalone-controls').hidden = connected; $('connected-open').hidden = connected;
   if (connected) {
     $('library-count').textContent = '48 connected invitations · 3 possible larger works';
@@ -308,9 +313,19 @@ function renderLibrary() {
   let prompts = entries.filter(p => prefs.category === 'all' || p.category === prefs.category);
   if (collection === 'published') prompts = prompts.filter(p => publication(p));
   if (collection === 'generated') prompts = prompts.filter(p => p.source === 'generated');
+  const terms = searchText($('prompt-search').value).trim().split(/\s+/u).filter(Boolean);
+  if (terms.length) {
+    prompts = prompts.filter(prompt => {
+      const credit = publication(prompt);
+      const fields = [prompt.text, prompt.skill, credit?.title, credit?.credit, collectionFor(prompt)?.title];
+      const searchable = searchText(fields.join(' '));
+      return terms.every(term => searchable.includes(term));
+    });
+  }
   $('library-count').textContent = `${prompts.length} ${prompts.length === 1 ? 'prompt' : 'prompts'}${collection === 'all' ? ' · included on your device' : ''}`;
   const list = $('prompt-list'); list.replaceChildren();
-  if (!prompts.length) list.append(node('p', collection === 'favorites' ? 'Save a prompt with the bookmark button and find it here.' : collection === 'generated' ? 'Prompts you make locally will be kept here for offline use.' : 'No prompts in this collection yet.', 'empty'));
+  if (!prompts.length && terms.length) list.append(node('p', 'No matching prompts. Try different words or change the filters.', 'empty'));
+  else if (!prompts.length) list.append(node('p', collection === 'favorites' ? 'Save a prompt with the bookmark button and find it here.' : collection === 'generated' ? 'Prompts you make locally will be kept here for offline use.' : 'No prompts in this collection yet.', 'empty'));
   for (const prompt of prompts.slice(0, libraryLimit)) {
     const row = node('article', undefined, 'prompt-row'); row.append(node('p', prompt.text));
     const entry = publication(prompt);
@@ -658,6 +673,7 @@ $('timer-minutes').addEventListener('change', event => { prefs.minutes = Number(
 $('timer-toggle').addEventListener('click', startTimer); $('timer-stop').addEventListener('click', stopTimer);
 $('notebook-filter').addEventListener('change', renderNotebook); $('notebook-search').addEventListener('input', renderNotebook);
 $('notebook-collection').addEventListener('change', renderNotebook);
+$('prompt-search').addEventListener('input', () => { libraryLimit = 12; renderLibrary(); });
 $('category').addEventListener('change', event => { prefs.category = event.target.value; libraryLimit = 12; persistPrefs(); renderLibrary(); });
 $('pick-category').addEventListener('click', () => another());
 document.querySelectorAll('[data-collection]').forEach(button => button.addEventListener('click', () => {
