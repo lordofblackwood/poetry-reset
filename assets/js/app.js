@@ -248,14 +248,26 @@ async function entriesNow() {
   }
   return entries.filter(e => e.text.trim());
 }
+function updateVerseFilter(entries) {
+  const select = $('notebook-verse');
+  const previous = select.value;
+  const used = new Set(entries.map(entry => normalizeVerse(entry.verseStructure)));
+  const forms = VERSE_STRUCTURES.filter(form => used.has(form.id)).sort((a, b) => a.name.localeCompare(b.name));
+  select.replaceChildren(new Option('All verse structures', 'all'));
+  if (used.has(null)) select.add(new Option('No structure', 'none'));
+  for (const form of forms) select.add(new Option(form.name, form.id));
+  select.value = used.has(previous) || (previous === 'none' && used.has(null)) ? previous : 'all';
+}
 function notebookSelection(all) {
   const filter = $('notebook-filter').value;
   const query = $('notebook-search').value.trim().toLowerCase();
   const seriesId = $('notebook-collection').value;
-  const filtered = Boolean(query || filter !== 'all' || seriesId !== 'all');
+  const verse = $('notebook-verse').value;
+  const filtered = Boolean(query || filter !== 'all' || seriesId !== 'all' || verse !== 'all');
   const entries = all.filter(e =>
     (seriesId === 'all' || collectionFor(e.prompt)?.id === seriesId) &&
     (filter === 'all' || e.status === filter) &&
+    (verse === 'all' || (normalizeVerse(e.verseStructure) || 'none') === verse) &&
     `${e.text} ${e.prompt.text}`.toLowerCase().includes(query)
   ).sort((a, b) => seriesId === 'all' ? b.updatedAt - a.updatedAt
     : CONNECTED_BY_ID.get(a.prompt.id).part - CONNECTED_BY_ID.get(b.prompt.id).part || a.date - b.date);
@@ -264,13 +276,14 @@ function notebookSelection(all) {
 async function renderNotebook() {
   try {
     const all = await entriesNow();
+    updateVerseFilter(all);
     const { entries, filtered, seriesId, query } = notebookSelection(all);
     $('export-matches').hidden = !filtered;
     $('export-matches').disabled = !entries.length;
     $('read-collection').hidden = seriesId === 'all';
     $('notebook-count').textContent = `${entries.length} ${entries.length === 1 ? 'piece' : 'pieces'} · ${entries.reduce((sum, e) => sum + wordCount(e.text), 0).toLocaleString()} words`;
     const list = $('entries'); list.replaceChildren();
-    if (!entries.length) list.append(node('p', query ? 'No writing matches those words.' : 'Your notebook starts with a few words. Drafts and finished pieces will be here when you return.', 'empty'));
+    if (!entries.length) list.append(node('p', query ? 'No writing matches those words.' : filtered ? 'No pieces match these filters.' : 'Your notebook starts with a few words. Drafts and finished pieces will be here when you return.', 'empty'));
     for (const entry of entries) {
       const row = node('article', undefined, 'entry-row');
       const button = node('button', undefined, 'entry-open');
@@ -673,6 +686,7 @@ $('timer-minutes').addEventListener('change', event => { prefs.minutes = Number(
 $('timer-toggle').addEventListener('click', startTimer); $('timer-stop').addEventListener('click', stopTimer);
 $('notebook-filter').addEventListener('change', renderNotebook); $('notebook-search').addEventListener('input', renderNotebook);
 $('notebook-collection').addEventListener('change', renderNotebook);
+$('notebook-verse').addEventListener('change', renderNotebook);
 $('prompt-search').addEventListener('input', () => { libraryLimit = 12; renderLibrary(); });
 $('category').addEventListener('change', event => { prefs.category = event.target.value; libraryLimit = 12; persistPrefs(); renderLibrary(); });
 $('pick-category').addEventListener('click', () => another());
